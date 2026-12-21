@@ -7,7 +7,7 @@
 #   4. keep-sorted  sort the lines between keep-sorted markers
 #   5. ast-grep     fail on the constructs in ./rules.nix
 #   6. shfmt, shellcheck, actionlint for the shell scripts and workflows
-#   7. rustfmt for any Rust, in the layout of ./rust/rustfmt.toml
+#   7. rustfmt for any Rust, in the layout of ../rust/rustfmt.toml
 {
   lib,
   actionlint,
@@ -148,7 +148,7 @@ treefmt.withConfig {
         command = lib.getExe rustfmt;
         options = [
           "--config-path"
-          "${./rust/rustfmt.toml}"
+          "${../rust/rustfmt.toml}"
         ];
         includes = [ "*.rs" ];
       };

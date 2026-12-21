@@ -24,10 +24,10 @@
             pkgs,
             excludes ? [ ],
           }:
-          pkgs.callPackage ./treefmt.nix { inherit excludes; };
+          pkgs.callPackage ./nix/treefmt.nix { inherit excludes; };
 
         # A check that flake.lock holds one copy of every dependency.
-        lockfile = { pkgs, lockfile }: pkgs.callPackage ./lockfile.nix { } lockfile;
+        lockfile = { pkgs, lockfile }: pkgs.callPackage ./nix/lockfile.nix { } lockfile;
 
         # The Rust house style: the rustfmt layout, the clippy tables a Cargo.toml
         # pastes in, and a check that one still matches them.
