@@ -208,6 +208,9 @@ fn a_function_with_no_owner_is_free() {
     assert_eq!(Language::Rust.count("trait A { fn helper(&self); }", FREE_FUNCTION), 0);
     assert_eq!(Language::Rust.count("fn main() {}", FREE_FUNCTION), 0);
     assert_eq!(Language::Rust.count("#[test]\nfn helper() {}", FREE_FUNCTION), 0);
+    assert_eq!(Language::Rust.count("#[embassy_executor::task]\nasync fn run() {}", FREE_FUNCTION), 0);
+    assert_eq!(Language::Rust.count("#[esp_hal::handler]\nfn isr() {}", FREE_FUNCTION), 0);
+    assert_eq!(Language::Rust.count("#[tokio::test_helper]\nfn f() {}", FREE_FUNCTION), 1);
     assert_eq!(Language::Rust.count("#[component]\nfn Seat() {}", FREE_FUNCTION), 0);
     assert_eq!(Language::Rust.count("#[proc_macro_derive(A)]\nfn d() {}", FREE_FUNCTION), 0);
     assert_eq!(Language::Rust.count("#[inline]\nfn helper() {}", FREE_FUNCTION), 1);

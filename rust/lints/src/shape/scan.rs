@@ -39,11 +39,20 @@ const TURBOFISHABLE: &[&str] = &[
 
 const EXEMPT_FUNCTIONS: &[&str] = &["main"];
 
-/// An attribute whose macro requires a free function. A Leptos `#[component]`
-/// expands into a props struct plus a builder, and it reads the `fn` at module
-/// scope to do it; `#[proc_macro*]` must sit in the crate root. Nothing else
-/// earns a home-less function.
-const FRAMEWORK_ATTRIBUTES: &[&str] = &["component", "server", "island"];
+/// An attribute whose macro requires a free function, matched on its last path
+/// segment: a Leptos `#[component]` reads the `fn` at module scope, an embassy
+/// `#[task]` or an `#[interrupt]` handler is spawned or linked by path, and
+/// `#[proc_macro*]` must sit in the crate root.
+const FRAMEWORK_ATTRIBUTES: &[&str] = &[
+    "component",
+    "server",
+    "island",
+    "task",
+    "handler",
+    "interrupt",
+    "entry",
+    "exception",
+];
 
 impl<'src> Scan<'src> {
     pub(super) fn new(node: Node<'src>, src: &'src str) -> Self {
@@ -196,6 +205,7 @@ impl<'src> Scan<'src> {
         self.attributes()
             .filter_map(|text| text.trim_start_matches("#[").split(['(', ']']).next())
             .map(str::trim)
+            .filter_map(|path| path.rsplit("::").next())
             .any(|name| name.starts_with("proc_macro") || FRAMEWORK_ATTRIBUTES.contains(&name))
     }
 
