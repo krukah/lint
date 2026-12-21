@@ -3,7 +3,7 @@ use std::ops::Range;
 use tree_sitter::Node;
 
 use super::{MAX_COMPLEXITY, RULE};
-use crate::*;
+use crate::{Place, Violation};
 
 /// One function, method, or closure. A nested unit scores on its own, so an
 /// iterator chain is not charged to the function that holds it.
@@ -40,14 +40,17 @@ impl Unit {
         }
     }
 
+    #[must_use]
     pub fn name(&self) -> &str {
         &self.name
     }
 
+    #[must_use]
     pub fn line(&self) -> usize {
         self.line
     }
 
+    #[must_use]
     pub fn score(&self) -> usize {
         self.score
     }

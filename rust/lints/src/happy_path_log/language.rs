@@ -2,7 +2,7 @@ use std::ops::Range;
 
 use tree_sitter::Node;
 
-use crate::*;
+use crate::{Block, Directive, Language, Violation};
 
 pub const HAPPY_PATH_LOG: &str = "happy-path-log";
 

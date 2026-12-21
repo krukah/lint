@@ -3,7 +3,7 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
-use crate::*;
+use crate::{Block, RULES, Violation};
 
 static ALLOW_DIRECTIVE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^lint:allow\(([^)]*)\)(.*)$").unwrap());
 

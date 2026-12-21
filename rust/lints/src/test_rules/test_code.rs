@@ -18,22 +18,26 @@ pub struct TestCode;
 
 impl TestCode {
     /// `#[test]`, `#[tokio::test]`, `#[db_test]`, `#[rstest]`.
+    #[must_use]
     pub fn marks(attr: &Attribute) -> bool {
         Self::marking(attr.path())
     }
 
     /// A test mark, or a `cfg` that holds only when `test` does.
+    #[must_use]
     pub fn confines(attrs: &[Attribute]) -> bool {
         attrs.iter().any(|attr| Self::marks(attr) || Self::requires(attr))
     }
 
     /// A `cfg` that holds only when `test` does: `any(test, feature = "x")`
     /// holds without it, `all(test, feature = "x")` does not.
+    #[must_use]
     pub fn requires(attr: &Attribute) -> bool {
         attr.path().is_ident("cfg") && attr.parse_args::<Meta>().is_ok_and(|meta| Self::requires_test(&meta))
     }
 
     /// `#[cfg(test)]` and nothing else.
+    #[must_use]
     pub fn bare(attr: &Attribute) -> bool {
         attr.path().is_ident("cfg")
             && attr
@@ -43,16 +47,19 @@ impl TestCode {
 
     /// A `cfg` or `cfg_attr` predicate that names `test` anywhere, `not(test)`
     /// included.
+    #[must_use]
     pub fn mentions(attr: &Attribute) -> bool {
         Self::condition(attr).is_some_and(|meta| Self::names_test(&meta))
     }
 
     /// `cfg(any(test, feature = "fixtures"))`: the gate on a shared fixture.
+    #[must_use]
     pub fn fixture(attr: &Attribute) -> bool {
         Self::condition(attr).is_some_and(|meta| Self::is_fixture(&meta))
     }
 
     /// `#[ignore]`, or a `cfg_attr` that writes it.
+    #[must_use]
     pub fn ignores(attr: &Attribute) -> bool {
         attr.path().is_ident("ignore")
             || Self::cfg_attr(attr)
@@ -62,6 +69,7 @@ impl TestCode {
     }
 
     /// The predicate tokens of a `cfg!` invocation name `test`.
+    #[must_use]
     pub fn branches(tokens: TokenStream) -> bool {
         syn::parse2::<Meta>(tokens).is_ok_and(|meta| Self::names_test(&meta))
     }
@@ -95,6 +103,7 @@ impl TestCode {
 
     /// The path from a package root sits in a `tests` module, as `tests.rs`
     /// or below a `tests/` directory. Cargo's own `tests/` counts.
+    #[must_use]
     pub fn in_tests(relative: &str) -> bool {
         relative
             .rsplit_once('/')

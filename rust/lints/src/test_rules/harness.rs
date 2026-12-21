@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use super::*;
+use super::{Allow, ModTree, Package, TEST_HARNESS, Table};
 use crate::Violation;
 
 /// Whether a package builds a test harness exactly where it has tests: a
@@ -17,8 +17,17 @@ impl<'pkg> Harness<'pkg> {
         Self { package, read }
     }
 
+    fn package(&self) -> &'pkg Package {
+        self.package
+    }
+
+    fn read(&self) -> &'pkg dyn Fn(&str) -> Option<String> {
+        self.read
+    }
+
+    #[must_use]
     pub fn check(&self) -> Vec<Violation> {
-        let allow = Allow::toml(self.package.manifest().src());
+        let allow = Allow::toml(self.package().manifest().src());
         self.library()
             .into_iter()
             .chain(self.binaries())
@@ -30,12 +39,12 @@ impl<'pkg> Harness<'pkg> {
         let Some(root) = self.lib_root() else {
             return Vec::new();
         };
-        let lib = self.package.manifest().table("lib");
+        let lib = self.package().manifest().table("lib");
         let line = lib.map_or_else(|| self.package_line(), Table::line);
         let test = lib.and_then(|lib| lib.flag("test"));
         let doctest = lib.and_then(|lib| lib.flag("doctest"));
-        let tests = ModTree::new(self.package, self.read).has_tests(&root);
-        let name = self.package.name();
+        let tests = ModTree::new(self.package(), self.read()).has_tests(&root);
+        let name = self.package().name();
         let harness = match (tests, test) {
             (false, Some(false)) | (true, None | Some(true)) => None,
             (false, _) => Some(Self::violation(
@@ -61,7 +70,7 @@ impl<'pkg> Harness<'pkg> {
 
     fn binaries(&self) -> Vec<Violation> {
         let declared = self
-            .package
+            .package()
             .manifest()
             .tables("bin")
             .filter(|bin| bin.flag("test") != Some(false))
@@ -85,7 +94,7 @@ impl<'pkg> Harness<'pkg> {
     /// Every binary Cargo finds by itself that no `[[bin]]` names.
     fn implicit_binaries(&self) -> Vec<&'pkg str> {
         let autobins = self
-            .package
+            .package()
             .manifest()
             .table("package")
             .and_then(|package| package.flag("autobins"));
@@ -93,12 +102,12 @@ impl<'pkg> Harness<'pkg> {
             return Vec::new();
         }
         let declared = self
-            .package
+            .package()
             .manifest()
             .tables("bin")
             .filter_map(|bin| self.bin_path(bin))
             .collect::<Vec<_>>();
-        self.package
+        self.package()
             .files()
             .iter()
             .map(String::as_str)
@@ -122,26 +131,26 @@ impl<'pkg> Harness<'pkg> {
             return Some(path.trim_start_matches("./").to_string());
         }
         let name = bin.get("name")?;
-        let main = (name == self.package.name()).then(|| "src/main.rs".to_string());
+        let main = (name == self.package().name()).then(|| "src/main.rs".to_string());
         main.into_iter()
             .chain([format!("src/bin/{name}.rs"), format!("src/bin/{name}/main.rs")])
-            .find(|path| self.package.has(path))
+            .find(|path| self.package().has(path))
     }
 
     fn lib_root(&self) -> Option<String> {
-        match self.package.manifest().table("lib") {
+        match self.package().manifest().table("lib") {
             Some(lib) => Some(
                 lib.get("path")
                     .unwrap_or("src/lib.rs")
                     .trim_start_matches("./")
                     .to_string(),
             ),
-            None => self.package.has("src/lib.rs").then(|| "src/lib.rs".to_string()),
+            None => self.package().has("src/lib.rs").then(|| "src/lib.rs".to_string()),
         }
     }
 
     fn package_line(&self) -> usize {
-        self.package.manifest().table("package").map_or(1, Table::line)
+        self.package().manifest().table("package").map_or(1, Table::line)
     }
 
     fn violation(line: usize, message: String) -> Violation {

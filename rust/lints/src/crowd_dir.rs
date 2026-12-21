@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use crate::*;
+use crate::{Directive, Language, Violation};
 
 pub const ONE_FILE_DIRECTORY: &str = "one-file-directory";
 
@@ -9,6 +9,7 @@ impl Violation {
     /// the file already carries. Fires on the lone file, so any PR that touches
     /// it answers for the directory. Cargo layout directories (`src`, `bin`,
     /// `tests`, `benches`, `examples`) are not module directories and never count.
+    #[must_use]
     pub fn crowding(root: &Path, path: &str, src: &str) -> Option<Self> {
         if Language::for_path(path) != Some(Language::Rust) {
             return None;

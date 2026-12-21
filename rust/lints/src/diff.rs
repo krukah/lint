@@ -7,6 +7,7 @@ pub struct Diff {
 }
 
 impl Diff {
+    #[must_use]
     pub fn parse(diff: &str) -> Self {
         let mut files: Vec<(String, Vec<Range<usize>>)> = Vec::new();
         let mut current: Option<usize> = None;
@@ -27,6 +28,7 @@ impl Diff {
         Self { files }
     }
 
+    #[must_use]
     pub fn files(self) -> Vec<(String, Vec<Range<usize>>)> {
         self.files
     }

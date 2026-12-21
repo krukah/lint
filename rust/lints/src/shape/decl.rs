@@ -1,4 +1,4 @@
-use super::*;
+use super::{Item, Kind, Scope};
 
 /// One type a module body exposes, with what the crowding rule needs to judge
 /// it.

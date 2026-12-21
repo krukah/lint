@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use super::*;
+use super::{Decl, Item, Scan, Scope};
 
 /// The traits a module body implements, keyed by the trait it names.
 pub(super) type Implementors = HashMap<(Scope, String), Vec<String>>;

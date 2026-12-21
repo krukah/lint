@@ -38,6 +38,7 @@ const COLLECTION_MODULES: &[&str] = &[
 
 impl Language {
     /// Judges every public signature in a file under `SEALED_PATHS`.
+    #[must_use]
     pub fn sealed_signature(self, path: &str, src: &str) -> Vec<Violation> {
         self.sealed_signature_in(SEALED_PATHS, path, src)
     }

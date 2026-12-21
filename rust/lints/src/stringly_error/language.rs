@@ -3,7 +3,7 @@ use std::ops::Range;
 
 use tree_sitter::Node;
 
-use crate::*;
+use crate::{Directive, Language, Violation};
 
 pub const STRINGLY_ERROR: &str = "stringly-error";
 
@@ -14,6 +14,7 @@ const STRINGLY: [(&str, &str); 2] = [("type_identifier", "String"), ("primitive_
 impl Language {
     /// Judges every variant of an enum that derives `Error`. With `changed`, only a variant on a
     /// changed line, so a PR answers for the variants it writes and not the ones it found.
+    #[must_use]
     pub fn stringly_error(self, src: &str, changed: Option<&[Range<usize>]>) -> Vec<Violation> {
         if self != Self::Rust {
             return Vec::new();

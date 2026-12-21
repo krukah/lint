@@ -3,11 +3,11 @@ use std::collections::HashSet;
 
 use clap::Parser;
 use lints::test_rules::TestLayout;
-use lints::*;
+use lints::{Args, Language, LintsError, Repo, Target, Violation, WholeRepo};
 
 mod census;
 
-use census::*;
+use census::Census;
 
 fn main() -> Result<(), LintsError> {
     let args = Args::parse();

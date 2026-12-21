@@ -19,22 +19,16 @@ it writes.
 
 ## What does not
 
-Three shape rules read the Taste section of the root `CLAUDE.md` and sit in
-`OPT_IN_RULES`. A rule there fires only when `--enable` or `--only` names it, so
-CI never sees one. They are here to be read, not to block.
+`forwarding-closure` (`|d| d.magnitude()`, which a path says better) sits in
+`OPT_IN_RULES`, with the four test-layout rules below in "Test rules". A rule
+there fires only when `--enable` or `--only` names it, so CI never sees one.
 
-| Rule | Finds | Today |
-|---|---|---|
-| `forwarding-closure` | `\|d\| d.magnitude()`, which a path says better | 0 |
-| `type-hint` | `let a: Vec<_> = b.collect()`, which a turbofish says better | 40 |
-| `inline-bound` | `fn f<T: Clone>`, which a `where` clause says better | 11 |
+`type-hint` (`let a: Vec<_> = b.collect()`, which a turbofish says better),
+`inline-bound` (`fn f<T: Clone>`, which a `where` clause says better) and
+`field-access` gate like every other rule.
 
-The four test-layout rules sit there too, below in "Test rules".
-
-To start gating one, drive its count to zero, then move it out of
-`OPT_IN_RULES` in `rules.rs`. `inline-bound` is the
-cheapest promotion on the board — 11 sites, and the root `CLAUDE.md` already
-states the rule as absolute.
+To start gating an opt-in rule, drive its count to zero, then move it out of
+`OPT_IN_RULES` in `rules.rs`.
 
 ## The standing count
 
@@ -101,10 +95,11 @@ accessor's own body — a function whose only parameter is `self` and whose body
 is `self.f`, `&self.f`, `&mut self.f`, or one argument-free method on it
 (`self.f.as_slice()`). Writes go through `f_mut()`, or better, rebuild by value
 (`Self { f, ..self }`) or fold a step method (`Hamerly::fold`). A tuple index
-(`self.0`) answers to nothing. A foreign type with no method for a field is
-read by destructuring it in a pattern.
+(`self.0`) answers to nothing.
 
-Opt-in: a type's own impl may touch its fields. Ask for it by name to audit a diff.
+Only an own type answers: the receiver is `self`, or a struct in the same file
+declares the field. A foreign type's field (syn's `sig.ident`, a petgraph
+`Node`'s `weight`) has no accessor to call, so it is read as it is.
 
 Two ways out, in order:
 
@@ -185,7 +180,7 @@ reason beside it.
 
 Two prefixes sit there today. `crates/client` skips `one-type-per-file` and
 `pub-field`. `benches` skips `free-function`. Nothing else is scoped out, this
-crate included: it passes every rule it enforces, opt-in ones aside.
+crate included: it passes every rule it enforces.
 
 ## Layout
 

@@ -182,7 +182,7 @@ fn a_file_directive_suppresses_the_ratio() {
 #[test]
 fn doc_comment_content_rules_apply() {
     let src = "/// see ENG-4122, TODO later\npub fn f() {}\n";
-    assert_eq!(Language::Rust.comment_rules(src), vec!["ticket-reference", "todo-comment"]);
+    assert_eq!(Language::Rust.comment_rules(src), vec!["todo-comment"]);
 }
 
 #[test]
@@ -287,25 +287,6 @@ fn comment_inside_match_arm_block_passes() {
 fn comment_inside_mod_body_passes() {
     let src = "mod m {\n    // module scoped note\n    pub fn f() {}\n}\n";
     assert!(Language::Rust.comment_rules(src).is_empty());
-}
-
-#[test]
-fn ticket_reference_fails() {
-    let src = "// see ENG-4122 for the fee logic\nfn main() {}\n";
-    assert_eq!(Language::Rust.comment_rules(src), vec!["ticket-reference"]);
-}
-
-#[test]
-fn pr_number_fails() {
-    let src = "// fixed in #12345\nfn main() {}\n";
-    assert_eq!(Language::Rust.comment_rules(src), vec!["ticket-reference"]);
-}
-
-#[test]
-fn linear_url_fails() {
-    let src = "// context: linear.app/novig/issue/INF-1
-fn main() {}\n";
-    assert_eq!(Language::Rust.comment_rules(src), vec!["ticket-reference"]);
 }
 
 #[test]

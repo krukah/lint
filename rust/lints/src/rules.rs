@@ -1,4 +1,7 @@
-use crate::*;
+use crate::{
+    ENTRY_FILE, HAPPY_PATH_LOG, IMPL_ASSERTION_HOME, ONE_FILE_DIRECTORY, SEALED_SIGNATURE, WIRING_FILE,
+    anyhow_typed_error, complexity, shape, stringly_error, test_rules,
+};
 
 pub const RULES: &[&str] = &[
     "long-comment",
@@ -6,7 +9,6 @@ pub const RULES: &[&str] = &[
     "hidden-doc-comment",
     "doc-code-ratio",
     "type-comment",
-    "ticket-reference",
     "commented-code",
     "todo-comment",
     "banner-comment",
@@ -36,9 +38,6 @@ pub const RULES: &[&str] = &[
 /// fails on one. Every other rule gates every file a PR touches.
 pub const OPT_IN_RULES: &[&str] = &[
     shape::FORWARDING_CLOSURE,
-    shape::TYPE_HINT,
-    shape::INLINE_BOUND,
-    shape::FIELD_ACCESS,
     test_rules::TEST_HOME,
     test_rules::TEST_CFG,
     test_rules::TEST_IGNORE,

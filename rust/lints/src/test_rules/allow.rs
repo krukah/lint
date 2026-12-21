@@ -29,6 +29,18 @@ impl<'src> Allow<'src> {
         }
     }
 
+    fn lines(&self) -> &[&'src str] {
+        &self.lines
+    }
+
+    fn marker(&self) -> &'static str {
+        self.marker
+    }
+
+    fn skipped(&self) -> &HashSet<usize> {
+        &self.skipped
+    }
+
     /// A directive in the comments directly above `line`, or in the comment
     /// block that opens the file.
     pub(super) fn grants(&self, line: usize, rule: &str) -> bool {
@@ -38,25 +50,25 @@ impl<'src> Allow<'src> {
     fn above(&self, line: usize, rule: &str) -> bool {
         (1..line)
             .rev()
-            .take_while(|row| self.skipped.contains(row) || self.comment(*row))
+            .take_while(|row| self.skipped().contains(row) || self.comment(*row))
             .any(|row| self.directive(row, rule))
     }
 
     fn file(&self, rule: &str) -> bool {
-        (1..=self.lines.len())
+        (1..=self.lines().len())
             .take_while(|row| self.comment(*row))
             .any(|row| self.directive(row, rule))
     }
 
     fn directive(&self, row: usize, rule: &str) -> bool {
-        self.comment(row) && Directive::grants(self.text(row).trim_start_matches(self.marker), rule)
+        self.comment(row) && Directive::grants(self.text(row).trim_start_matches(self.marker()), rule)
     }
 
     fn comment(&self, row: usize) -> bool {
-        self.text(row).starts_with(self.marker)
+        self.text(row).starts_with(self.marker())
     }
 
     fn text(&self, row: usize) -> &'src str {
-        self.lines.get(row - 1).copied().map_or("", str::trim)
+        self.lines().get(row - 1).copied().map_or("", str::trim)
     }
 }

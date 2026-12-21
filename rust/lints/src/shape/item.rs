@@ -1,7 +1,7 @@
 use tree_sitter::Node;
 
 use super::Kind;
-use crate::*;
+use crate::{Place, Violation};
 
 /// One declaration the shape rules judge, located for reporting.
 #[derive(Debug, Clone, PartialEq, Eq)]

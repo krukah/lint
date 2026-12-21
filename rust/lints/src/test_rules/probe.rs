@@ -1,7 +1,7 @@
 use syn::visit::{self, Visit};
 use syn::{File, ItemFn, Macro};
 
-use super::*;
+use super::TestCode;
 
 /// Looks for one test in a parsed file: a function with a test mark, or
 /// macro tokens that write one.

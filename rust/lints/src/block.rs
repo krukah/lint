@@ -1,6 +1,6 @@
 use tree_sitter::Node;
 
-use crate::*;
+use crate::{CommentShape, Directive, Language, MAX_COMMENT_LINES, MAX_DOC_COMMENT_LINES, Place, test_rules};
 
 #[derive(Debug)]
 #[allow(clippy::struct_excessive_bools)] // each flag is an independent fact a comment rule reads

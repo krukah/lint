@@ -15,31 +15,44 @@ impl Table {
         }
     }
 
-    pub(super) fn push(&mut self, key: &str, value: &str, line: usize) {
-        self.keys.push((key.to_string(), value.to_string(), line));
+    fn keys(&self) -> &[(String, String, usize)] {
+        &self.keys
     }
 
+    fn keys_mut(&mut self) -> &mut Vec<(String, String, usize)> {
+        &mut self.keys
+    }
+
+    pub(super) fn push(&mut self, key: &str, value: &str, line: usize) {
+        self.keys_mut().push((key.to_string(), value.to_string(), line));
+    }
+
+    #[must_use]
     pub fn name(&self) -> &str {
         &self.name
     }
 
+    #[must_use]
     pub fn line(&self) -> usize {
         self.line
     }
 
+    #[must_use]
     pub fn get(&self, key: &str) -> Option<&str> {
         self.entry(key).map(|(_, value, _)| value.as_str())
     }
 
+    #[must_use]
     pub fn flag(&self, key: &str) -> Option<bool> {
         self.get(key).and_then(|value| value.parse().ok())
     }
 
+    #[must_use]
     pub fn key_line(&self, key: &str) -> Option<usize> {
         self.entry(key).map(|(_, _, line)| *line)
     }
 
     fn entry(&self, key: &str) -> Option<&(String, String, usize)> {
-        self.keys.iter().find(|(name, _, _)| name == key)
+        self.keys().iter().find(|(name, _, _)| name == key)
     }
 }

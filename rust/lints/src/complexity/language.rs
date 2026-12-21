@@ -2,7 +2,7 @@ use std::ops::Range;
 
 use super::Unit;
 use super::branch::Branch;
-use crate::*;
+use crate::{Language, Violation};
 
 pub const MAX_COMPLEXITY: usize = 15;
 

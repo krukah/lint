@@ -5,7 +5,7 @@ use tree_sitter::Node;
 use super::Finding;
 use super::Imports;
 use super::RULE;
-use crate::*;
+use crate::Directive;
 
 const OPEN_RESULT: &str =
     "names `anyhow::Result<_>`, an open error set. Carry a `thiserror` enum a caller can match on instead";
@@ -28,6 +28,18 @@ pub(super) struct Scan<'src> {
 impl<'src> Scan<'src> {
     pub(super) fn new(node: Node<'src>, src: &'src str, imports: Imports) -> Self {
         Self { node, src, imports }
+    }
+
+    fn node(self) -> Node<'src> {
+        self.node
+    }
+
+    fn src(self) -> &'src str {
+        self.src
+    }
+
+    fn imports(self) -> Imports {
+        self.imports
     }
 
     pub(super) fn findings(self) -> Vec<Finding> {
@@ -60,13 +72,13 @@ impl<'src> Scan<'src> {
     fn open_result(self) -> Option<(Node<'src>, &'static str)> {
         let path = self.field("type")?;
         let args = self.field("type_arguments")?;
-        (self.names_anyhow_result(path) && args.node.named_child_count() == 1).then_some((self.node, OPEN_RESULT))
+        (self.names_anyhow_result(path) && args.node().named_child_count() == 1).then_some((self.node(), OPEN_RESULT))
     }
 
     fn names_anyhow_result(self, path: Self) -> bool {
         match path.kind() {
             "scoped_type_identifier" => path.text() == "anyhow::Result",
-            "type_identifier" => self.imports.result() && path.text() == "Result",
+            "type_identifier" => self.imports().result() && path.text() == "Result",
             _ => false,
         }
     }
@@ -75,11 +87,11 @@ impl<'src> Scan<'src> {
     /// as `anyhow::Error::from`, whose inner node reads exactly that. A `use`
     /// names the type without typing anything, so it stays silent.
     fn open_error_type(self) -> Option<(Node<'src>, &'static str)> {
-        (self.text() == "anyhow::Error" && !self.imported()).then_some((self.node, OPEN_ERROR_TYPE))
+        (self.text() == "anyhow::Error" && !self.imported()).then_some((self.node(), OPEN_ERROR_TYPE))
     }
 
     fn imported(self) -> bool {
-        successors(self.node.parent(), Node::parent).any(|node| node.kind() == "use_declaration")
+        successors(self.node().parent(), Node::parent).any(|node| node.kind() == "use_declaration")
     }
 
     /// A bare macro name counts only in a file that imports `anyhow`; the
@@ -88,8 +100,8 @@ impl<'src> Scan<'src> {
     fn open_macro(self) -> Option<(Node<'src>, &'static str)> {
         let name = self.field("macro")?.text();
         let qualified = matches!(name, "anyhow::anyhow" | "anyhow::bail" | "anyhow::ensure");
-        let bare = self.imports.anyhow() && matches!(name, "anyhow" | "bail" | "ensure");
-        (qualified || bare).then_some((self.node, OPEN_MACRO))
+        let bare = self.imports().anyhow() && matches!(name, "anyhow" | "bail" | "ensure");
+        (qualified || bare).then_some((self.node(), OPEN_MACRO))
     }
 
     /// Gated on `imports.mentioned` so a same-named, non-anyhow method
@@ -97,26 +109,26 @@ impl<'src> Scan<'src> {
     /// that never writes `anyhow`. The finding sits on the method name, not
     /// the call's receiver chain, which carries every earlier link.
     fn open_context(self) -> Option<(Node<'src>, &'static str)> {
-        if !self.imports.mentioned() {
+        if !self.imports().mentioned() {
             return None;
         }
         let function = self.field("function")?;
         if function.kind() != "field_expression" {
             return None;
         }
-        let field = function.node.child_by_field_name("field")?;
+        let field = function.node().child_by_field_name("field")?;
         let method = self.at(field).text();
-        let args = self.field("arguments")?.node.named_child_count();
+        let args = self.field("arguments")?.node().named_child_count();
         (matches!(method, "context" | "with_context") && args >= 1).then_some((field, OPEN_CONTEXT))
     }
 
     /// A directive above this node or any ancestor exempts it, walking past
     /// an attribute like `#[traced]` to reach a directive sitting above it.
     fn allowed(self) -> bool {
-        successors(Some(self.node), Node::parent).any(|node| {
+        successors(Some(self.node()), Node::parent).any(|node| {
             Self::above(node)
                 .filter(|above| matches!(above.kind(), "line_comment" | "block_comment"))
-                .filter_map(|above| above.utf8_text(self.src.as_bytes()).ok())
+                .filter_map(|above| above.utf8_text(self.src().as_bytes()).ok())
                 .any(|text| Directive::grants(text.trim(), RULE))
         })
     }
@@ -128,24 +140,24 @@ impl<'src> Scan<'src> {
     }
 
     fn children(self) -> impl Iterator<Item = Self> {
-        (0..self.node.named_child_count())
-            .filter_map(move |index| self.node.named_child(index))
+        (0..self.node().named_child_count())
+            .filter_map(move |index| self.node().named_child(index))
             .map(move |node| self.at(node))
     }
 
     fn at(self, node: Node<'src>) -> Self {
-        Self::new(node, self.src, self.imports)
+        Self::new(node, self.src(), self.imports())
     }
 
     fn field(self, name: &str) -> Option<Self> {
-        self.node.child_by_field_name(name).map(|node| self.at(node))
+        self.node().child_by_field_name(name).map(|node| self.at(node))
     }
 
     fn kind(self) -> &'static str {
-        self.node.kind()
+        self.node().kind()
     }
 
     fn text(self) -> &'src str {
-        self.node.utf8_text(self.src.as_bytes()).unwrap_or_default()
+        self.node().utf8_text(self.src().as_bytes()).unwrap_or_default()
     }
 }
