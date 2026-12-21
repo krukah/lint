@@ -4,17 +4,14 @@ use std::ops::Range;
 use crate::{Block, Directive, Entry, Language, MAX_DOC_CODE_RATIO, MIN_RATIO_CODE_LINES, Violation};
 
 impl Language {
-    #[must_use]
     pub fn lint_source(self, src: &str) -> Vec<Violation> {
         self.lint_source_ranges(src, None)
     }
 
-    #[must_use]
     pub fn lint_source_ranges(self, src: &str, changed: Option<&[Range<usize>]>) -> Vec<Violation> {
         self.lint_file("", src, changed)
     }
 
-    #[must_use]
     pub fn lint_file(self, path: &str, src: &str, changed: Option<&[Range<usize>]>) -> Vec<Violation> {
         let mut violations = self.lint_blocks(src, changed);
         violations.extend(self.complexity(src, changed));

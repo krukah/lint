@@ -25,7 +25,6 @@ impl<'pkg> Harness<'pkg> {
         self.read
     }
 
-    #[must_use]
     pub fn check(&self) -> Vec<Violation> {
         let allow = Allow::toml(self.package().manifest().src());
         self.library()

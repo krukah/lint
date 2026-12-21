@@ -52,7 +52,6 @@ impl TestLayout {
     }
 
     /// `test-home`, `test-cfg` and `test-ignore` on one file the run reads.
-    #[must_use]
     pub fn file(&self, path: &str, src: &str) -> Vec<Violation> {
         self.packages()
             .filter(|_| self.wants_files() && Language::for_path(path) == Some(Language::Rust))
@@ -67,7 +66,6 @@ impl TestLayout {
 
     /// `test-harness` on every package, or on the packages that own one of
     /// `touched`, a manifest included.
-    #[must_use]
     pub fn harness(&self, root: &Path, touched: Option<&[String]>) -> Vec<(String, Violation)> {
         self.packages()
             .filter(|_| self.wants_harness())

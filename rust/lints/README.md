@@ -17,7 +17,7 @@ nix run github:krukah/lint#lints -- --all --only free-function
 nix run github:krukah/lint#lints -- --all --census
 
 # add an opt-in rule to your own diff
-nix run github:krukah/lint#lints -- --enable forwarding-closure
+nix run github:krukah/lint#lints -- --enable test-home
 ```
 
 `--only` implies `--enable`, so naming a rule is enough to see it.

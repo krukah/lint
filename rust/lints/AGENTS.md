@@ -19,10 +19,10 @@ it writes.
 
 ## What does not
 
-`forwarding-closure` (`|d| d.magnitude()`, which a path says better) sits in
-`OPT_IN_RULES`, with the four test-layout rules below in "Test rules". A rule
-there fires only when `--enable` or `--only` names it, so CI never sees one.
+The four test-layout rules below, in "Test rules", sit in `OPT_IN_RULES`. A
+rule there fires only when `--enable` or `--only` names it, so CI never sees one.
 
+`forwarding-closure` (`|d| d.magnitude()`, which `D::magnitude` says better),
 `type-hint` (`let a: Vec<_> = b.collect()`, which a turbofish says better),
 `inline-bound` (`fn f<T: Clone>`, which a `where` clause says better) and
 `field-access` gate like every other rule.

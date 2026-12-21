@@ -27,13 +27,11 @@ impl Manifest {
         }
     }
 
-    #[must_use]
     pub fn src(&self) -> &str {
         &self.src
     }
 
     /// The first table with this name.
-    #[must_use]
     pub fn table(&self, name: &str) -> Option<&Table> {
         self.all_tables().iter().find(|table| table.name() == name)
     }

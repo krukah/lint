@@ -6,8 +6,8 @@ const NOVIG_ROOTS: &[&str] = &["rust/"];
 impl Language {
     fn assertion_lines(self, path: &str, src: &str) -> Vec<usize> {
         self.impl_assertion_home_in(NOVIG_ROOTS, path, src, None)
-            .into_iter()
-            .map(|violation| violation.line())
+            .iter()
+            .map(Violation::line)
             .collect()
     }
 }

@@ -6,8 +6,8 @@ const TS_PATH: &str = "web/src/orders/orders.service.ts";
 impl Language {
     fn logged_lines(self, path: &str, src: &str) -> Vec<usize> {
         self.happy_path_log(path, src, None)
-            .into_iter()
-            .map(|violation| violation.line())
+            .iter()
+            .map(Violation::line)
             .collect()
     }
 }
