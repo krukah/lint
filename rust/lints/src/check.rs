@@ -3,22 +3,13 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
-use crate::*;
+use crate::{Block, Directive, Language, MAX_COMMENT_LINES, MAX_DOC_COMMENT_LINES, Violation};
 
-static TICKET_REF: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\b[A-Z][A-Z0-9]{1,9}-[0-9]{1,6}\b").unwrap());
-static PR_REF: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?:^|[\s(])(#[0-9]{2,})\b").unwrap());
-static URL_REF: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"github\.com/[^\s)]+/(?:pull|issues)/[0-9]+|linear\.app/[^\s)]+").unwrap());
 static TODO_MARKER: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i:\b(?:todo|fixme)\b)|\b(?:HACK|XXX)\b").unwrap());
 static BANNER_WRAPPED: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"^[-=*#~_/\u{2550}\u{2500}\u{2501}]{3,}.*[-=*#~_/\u{2550}\u{2500}\u{2501}]{3,}$").unwrap()
 });
-
-const TICKET_EXEMPT_PREFIXES: &[&str] = &[
-    "UTF", "ISO", "SHA", "AES", "RSA", "CRC", "IEEE", "RFC", "NIST", "HMAC", "MD", "FIPS", "PKCS", "OAUTH", "HTTP",
-    "TLS", "IPV", "BASE",
-];
 
 /// Box-drawing and block characters rule a line exactly as `-` and `=` do.
 const BANNER_CHARS: &str = "-=*#~_+/<>|.\u{2550}\u{2500}\u{2501}\u{2504}\u{2505}\u{2508}\u{2509}\u{254c}\u{254d}\u{2580}\u{2584}\u{2588}\u{2591}\u{2592}\u{2593}\u{2551}\u{2554}\u{2557}\u{255a}\u{255d}\u{2560}\u{2563}\u{2566}\u{2569}\u{256c}\u{250c}\u{2510}\u{2514}\u{2518}\u{2502}\u{251c}\u{2524}\u{252c}\u{2534}\u{253c}";
@@ -117,16 +108,6 @@ impl Block {
         out: &mut Vec<Violation>,
     ) {
         let body = lines.join("\n");
-        if !allowed.contains("ticket-reference")
-            && let Some(reference) = Self::find_reference(&body)
-        {
-            out.push(Violation::new(
-                self.start_line(),
-                self.end_line(),
-                "ticket-reference",
-                format!("comment references `{reference}`; put ticket and PR context in the commit message"),
-            ));
-        }
         if !allowed.contains("todo-comment")
             && let Some(marker) = TODO_MARKER.find(&body)
         {
@@ -153,19 +134,6 @@ impl Block {
                 "comment is commented-out code; delete it, git history keeps it".to_string(),
             ));
         }
-    }
-
-    fn find_reference(body: &str) -> Option<String> {
-        if let Some(found) = TICKET_REF.find_iter(body).find(|found| {
-            let prefix = found.as_str().split('-').next().unwrap_or("");
-            !TICKET_EXEMPT_PREFIXES.contains(&prefix)
-        }) {
-            return Some(found.as_str().to_string());
-        }
-        if let Some(captures) = PR_REF.captures(body) {
-            return Some(captures[1].to_string());
-        }
-        URL_REF.find(body).map(|found| found.as_str().to_string())
     }
 
     pub(crate) fn is_banner_line(line: &str) -> bool {

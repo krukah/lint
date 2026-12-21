@@ -1,5 +1,5 @@
-use super::*;
-use crate::*;
+use super::{Item, Scan};
+use crate::{Language, Violation};
 
 pub const ONE_TYPE_PER_FILE: &str = "one-type-per-file";
 pub const FREE_FUNCTION: &str = "free-function";

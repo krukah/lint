@@ -3,7 +3,7 @@ use std::iter::successors;
 use tree_sitter::Node;
 
 use super::{RULE, Unit};
-use crate::*;
+use crate::{Directive, Language};
 
 /// A node carrying the source and grammar needed to score it.
 #[derive(Clone, Copy)]

@@ -167,34 +167,50 @@ fn a_directive_above_a_chain_link_allows_its_closure() {
 
 #[test]
 fn a_field_reads_through_its_accessor() {
-    assert_eq!(Language::Rust.count("impl A { fn f(&self) -> u8 { self.j + 1 } }", FIELD_ACCESS), 1);
-    assert_eq!(Language::Rust.count("impl A { fn f(&mut self) { self.j = 1; } }", FIELD_ACCESS), 1);
-    assert_eq!(Language::Rust.count("impl A { fn f(&self, o: &A) -> bool { o.j == 1 } }", FIELD_ACCESS), 1);
-    assert_eq!(Language::Rust.count("impl A { fn j(&self) -> u8 { self.j } }", FIELD_ACCESS), 0);
-    assert_eq!(Language::Rust.count("impl A { fn j(&self) -> &[u8] { &self.j } }", FIELD_ACCESS), 0);
-    assert_eq!(Language::Rust.count("impl A { fn j_mut(&mut self) -> &mut u8 { &mut self.j } }", FIELD_ACCESS), 0);
-    assert_eq!(Language::Rust.count("impl A { fn j(&self) -> &[u8] { self.j.as_slice() } }", FIELD_ACCESS), 0);
-    assert_eq!(Language::Rust.count("impl A { fn j(&self) -> u8 { self.j.k } }", FIELD_ACCESS), 2);
-    assert_eq!(Language::Rust.count("impl A { fn j(&self, k: u8) -> u8 { self.j } }", FIELD_ACCESS), 1);
-    assert_eq!(Language::Rust.count("impl A { fn f(&self) -> u8 { self.j().k() } }", FIELD_ACCESS), 0);
-    assert_eq!(Language::Rust.count("impl A { fn f(&self) { self.j.iter::<u8>(); } }", FIELD_ACCESS), 1);
-    assert_eq!(Language::Rust.count("impl A { fn f(&self) { (self.call)(1); } }", FIELD_ACCESS), 1);
-    assert_eq!(Language::Rust.count("impl A { fn f(&self) -> u8 { self.0 } }", FIELD_ACCESS), 0);
+    let own = "struct A { j: B, call: u8 }\nstruct B { k: u8 }\n";
+    let count = |body: &str| Language::Rust.count(&format!("{own}{body}"), FIELD_ACCESS);
+    assert_eq!(count("impl A { fn f(&self) -> u8 { self.j + 1 } }"), 1);
+    assert_eq!(count("impl A { fn f(&mut self) { self.j = 1; } }"), 1);
+    assert_eq!(count("impl A { fn f(&self, o: &A) -> bool { o.j == 1 } }"), 1);
+    assert_eq!(count("impl A { fn j(&self) -> u8 { self.j } }"), 0);
+    assert_eq!(count("impl A { fn j(&self) -> &[u8] { &self.j } }"), 0);
+    assert_eq!(count("impl A { fn j_mut(&mut self) -> &mut u8 { &mut self.j } }"), 0);
+    assert_eq!(count("impl A { fn j(&self) -> &[u8] { self.j.as_slice() } }"), 0);
+    assert_eq!(count("impl A { fn j(&self) -> u8 { self.j.k } }"), 2);
+    assert_eq!(count("impl A { fn j(&self, k: u8) -> u8 { self.j } }"), 1);
+    assert_eq!(count("impl A { fn f(&self) -> u8 { self.j().k() } }"), 0);
+    assert_eq!(count("impl A { fn f(&self) { self.j.iter::<u8>(); } }"), 1);
+    assert_eq!(count("impl A { fn f(&self) { (self.call)(1); } }"), 1);
+    assert_eq!(count("impl A { fn f(&self) -> u8 { self.0 } }"), 0);
+}
+
+#[test]
+fn a_foreign_field_reads_as_it_must() {
+    assert_eq!(
+        Language::Rust.count("fn f(item: &syn::ItemFn) -> bool { item.sig.ident == \"main\" }", FIELD_ACCESS),
+        0
+    );
+    assert_eq!(Language::Rust.count("impl A { fn f(&self, n: &Node) -> u8 { n.weight } }", FIELD_ACCESS), 0);
+    assert_eq!(Language::Rust.count("impl A { fn f(&self) -> u8 { self.weight + 1 } }", FIELD_ACCESS), 1);
+    assert_eq!(Language::Rust.count("fn main() { println!(\"{}\", n.weight); }", FIELD_ACCESS), 0);
 }
 
 #[test]
 fn a_field_in_a_macro_reads_all_the_same() {
     assert_eq!(Language::Rust.count("fn main() { println!(\"{}\", self.j); }", FIELD_ACCESS), 1);
     assert_eq!(Language::Rust.count("fn main() { println!(\"{}\", self.j()); }", FIELD_ACCESS), 0);
-    assert_eq!(Language::Rust.count("fn main() { assert_eq!(a.b.c(), 1); }", FIELD_ACCESS), 1);
+    assert_eq!(Language::Rust.count("struct B { b: u8 }\nfn main() { assert_eq!(a.b.c(), 1); }", FIELD_ACCESS), 1);
     assert_eq!(Language::Rust.count("fn main() { vec![a::b(), c.d::<u8>()]; }", FIELD_ACCESS), 0);
     assert_eq!(Language::Rust.count("fn main() { println!(\"a.b {}\", 1.5); }", FIELD_ACCESS), 0);
 }
 
 #[test]
 fn a_test_reads_fields_through_accessors_too() {
-    assert_eq!(Language::Rust.count("#[test]\nfn t() { assert!(a.j == 1); }", FIELD_ACCESS), 1);
-    assert_eq!(Language::Rust.count("#[cfg(test)]\nmod tests { fn t() { let _ = a.j; } }", FIELD_ACCESS), 1);
+    assert_eq!(Language::Rust.count("struct A { j: u8 }\n#[test]\nfn t() { assert!(a.j == 1); }", FIELD_ACCESS), 1);
+    assert_eq!(
+        Language::Rust.count("struct A { j: u8 }\n#[cfg(test)]\nmod tests { fn t() { let _ = a.j; } }", FIELD_ACCESS),
+        1
+    );
     assert_eq!(Language::Rust.count("#[cfg(test)]\nmod tests { #[test]\nfn t() { } }", FREE_FUNCTION), 0);
     assert_eq!(Language::Rust.count("#[cfg(test)]\nmod tests { fn helper() { } }", FREE_FUNCTION), 1);
     assert_eq!(Language::Rust.count("#[cfg(test)]\nmod tests { impl A { fn helper() { } } }", FREE_FUNCTION), 0);

@@ -2,7 +2,7 @@ use std::ops::Range;
 
 use super::Imports;
 use super::Scan;
-use crate::*;
+use crate::{Language, Violation};
 
 pub const RULE: &str = "anyhow-typed-error";
 

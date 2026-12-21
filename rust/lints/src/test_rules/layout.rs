@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 use std::path::Path;
 
-use super::*;
+use super::{FILE_RULES, Packages, TEST_HARNESS, TestFile};
 use crate::{Language, LintsError, Violation};
 
 /// The test-layout rules one run asks for, and the packages they read. A run
@@ -35,14 +35,30 @@ impl TestLayout {
         })
     }
 
+    fn packages(&self) -> Option<&Packages> {
+        self.packages.as_ref()
+    }
+
+    fn confined(&self) -> &HashSet<String> {
+        &self.confined
+    }
+
+    fn wants_files(&self) -> bool {
+        self.files
+    }
+
+    fn wants_harness(&self) -> bool {
+        self.harness
+    }
+
     /// `test-home`, `test-cfg` and `test-ignore` on one file the run reads.
+    #[must_use]
     pub fn file(&self, path: &str, src: &str) -> Vec<Violation> {
-        self.packages
-            .as_ref()
-            .filter(|_| self.files && Language::for_path(path) == Some(Language::Rust))
+        self.packages()
+            .filter(|_| self.wants_files() && Language::for_path(path) == Some(Language::Rust))
             .and_then(|packages| packages.locate(path))
             .map(|(package, relative)| {
-                TestFile::new(relative, src, self.confined.contains(path))
+                TestFile::new(relative, src, self.confined().contains(path))
                     .parent(package.parent(relative))
                     .check()
             })
@@ -51,10 +67,10 @@ impl TestLayout {
 
     /// `test-harness` on every package, or on the packages that own one of
     /// `touched`, a manifest included.
+    #[must_use]
     pub fn harness(&self, root: &Path, touched: Option<&[String]>) -> Vec<(String, Violation)> {
-        self.packages
-            .as_ref()
-            .filter(|_| self.harness)
+        self.packages()
+            .filter(|_| self.wants_harness())
             .map(|packages| packages.harness(root, touched))
             .unwrap_or_default()
     }

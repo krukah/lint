@@ -1,4 +1,4 @@
-use super::*;
+use super::Table;
 
 /// The tables of a Cargo manifest and the keys each sets. It reads one
 /// `key = value` per line; a value that spans lines keeps only its first.
@@ -27,18 +27,24 @@ impl Manifest {
         }
     }
 
+    #[must_use]
     pub fn src(&self) -> &str {
         &self.src
     }
 
     /// The first table with this name.
+    #[must_use]
     pub fn table(&self, name: &str) -> Option<&Table> {
-        self.tables.iter().find(|table| table.name() == name)
+        self.all_tables().iter().find(|table| table.name() == name)
     }
 
     /// Every table with this name, as `[[bin]]` repeats.
     pub fn tables<'manifest>(&'manifest self, name: &'manifest str) -> impl Iterator<Item = &'manifest Table> {
-        self.tables.iter().filter(move |table| table.name() == name)
+        self.all_tables().iter().filter(move |table| table.name() == name)
+    }
+
+    fn all_tables(&self) -> &[Table] {
+        &self.tables
     }
 
     fn header(line: &str) -> Option<&str> {

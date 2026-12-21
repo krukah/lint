@@ -3,7 +3,7 @@ use std::ops::Range;
 use tree_sitter::Node;
 
 use super::RULE;
-use crate::*;
+use crate::Violation;
 
 /// One place in the source that names an open-set `anyhow` error: a
 /// signature, a type, a macro call, or a context call. A nested finding never
@@ -17,7 +17,7 @@ pub(super) struct Finding {
 
 impl From<Finding> for Violation {
     fn from(finding: Finding) -> Self {
-        Self::new(finding.line, finding.end_line, RULE, finding.message.to_string())
+        Self::new(finding.line(), finding.end_line(), RULE, finding.message().to_string())
     }
 }
 
@@ -30,6 +30,18 @@ impl Finding {
         }
     }
 
+    fn line(&self) -> usize {
+        self.line
+    }
+
+    fn end_line(&self) -> usize {
+        self.end_line
+    }
+
+    fn message(&self) -> &'static str {
+        self.message
+    }
+
     /// A diff that reaches no line of this finding leaves it alone. Existing
     /// call sites stay silent until someone edits them.
     pub(super) fn touched(&self, changed: Option<&[Range<usize>]>) -> bool {
@@ -37,6 +49,6 @@ impl Finding {
     }
 
     fn overlaps(&self, range: &Range<usize>) -> bool {
-        range.start <= self.end_line && self.line < range.end
+        range.start <= self.end_line() && self.line() < range.end
     }
 }

@@ -3,7 +3,7 @@ use std::sync::LazyLock;
 use regex::Regex;
 use tree_sitter::{Node, Parser};
 
-use crate::*;
+use crate::CommentShape;
 
 static RUST_CODE_KEYWORD: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?m)^\s*(?:fn|let|pub|use|impl|struct|enum|trait|const|static|mod|match|if|else|for|while|loop|return|async|unsafe)\b")
@@ -44,6 +44,7 @@ pub enum Language {
 impl Language {
     /// A `.d.ts` or `.d.mts` is a declaration file, not source, and its compound
     /// suffix reads as `ts` to `Path::extension`, so it is settled before the lookup.
+    #[must_use]
     pub fn for_path(path: &str) -> Option<Self> {
         if path.ends_with(".d.ts") || path.ends_with(".d.mts") {
             return None;

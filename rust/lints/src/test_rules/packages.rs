@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::process::Command;
 
-use super::*;
+use super::{Harness, Manifest, Package};
 use crate::{LintsError, Violation};
 
 /// Every Cargo package in the repository, deepest directory first, so the
@@ -10,6 +10,7 @@ use crate::{LintsError, Violation};
 pub struct Packages(Vec<Package>);
 
 impl Packages {
+    #[must_use]
     pub fn new(mut packages: Vec<Package>) -> Self {
         packages.sort_by_key(|package| std::cmp::Reverse(package.dir().len()));
         Self(packages)
@@ -53,6 +54,7 @@ impl Packages {
         ))
     }
 
+    #[must_use]
     pub fn locate<'path>(&self, path: &'path str) -> Option<(&Package, &'path str)> {
         self.0
             .iter()
@@ -61,6 +63,7 @@ impl Packages {
 
     /// `test-harness` over every package, or over the packages that own one
     /// of `touched`. Each finding names the package's manifest.
+    #[must_use]
     pub fn harness(&self, root: &Path, touched: Option<&[String]>) -> Vec<(String, Violation)> {
         self.chosen(touched)
             .into_iter()
@@ -70,6 +73,7 @@ impl Packages {
 
     /// Every file, from the repository root, that only a test-confined module
     /// declares, in every package or in the packages that own one of `touched`.
+    #[must_use]
     pub fn confined(&self, root: &Path, touched: Option<&[String]>) -> HashSet<String> {
         self.chosen(touched)
             .into_iter()

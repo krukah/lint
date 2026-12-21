@@ -1,6 +1,6 @@
 use tree_sitter::Node;
 
-use crate::*;
+use crate::{Directive, Language, Place, Violation};
 
 pub const WIRING_FILE: &str = "wiring-file";
 pub const ENTRY_FILE: &str = "entry-file";
@@ -29,6 +29,7 @@ const WIRING: &[&str] = &[
 ];
 
 impl Entry {
+    #[must_use]
     pub fn for_path(path: &str) -> Option<Self> {
         match path.rsplit('/').next().unwrap_or_default() {
             "lib.rs" | "mod.rs" => Some(Self::Wiring),
@@ -39,6 +40,7 @@ impl Entry {
 
     /// Reports every item in the file that is neither wiring nor, in a
     /// `main.rs`, `fn main` itself.
+    #[must_use]
     pub fn check(path: &str, src: &str) -> Vec<Violation> {
         let Some(entry) = Self::for_path(path) else {
             return Vec::new();

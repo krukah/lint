@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use crate::*;
+use crate::{Language, Violation};
 
 /// The rules that judge every tracked Rust file, touched or not: today, no trait-relation
 /// assertion outside `src/impls.rs`.
@@ -11,6 +11,7 @@ const RUST: &str = ".rs";
 
 impl WholeRepo {
     /// Reads each path under `root` and judges it.
+    #[must_use]
     pub fn read(root: &Path, paths: &[String]) -> Vec<(String, Violation)> {
         Self::scan(paths.iter().filter(|path| path.ends_with(RUST)).filter_map(|path| {
             std::fs::read_to_string(root.join(path))

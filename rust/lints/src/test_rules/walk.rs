@@ -5,7 +5,7 @@ use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
 use syn::{Attribute, Ident, ImplItem, ImplItemFn, Item, ItemFn, ItemMod, Macro};
 
-use super::*;
+use super::{FIXTURE_FEATURE, TEST_CFG, TEST_HOME, TEST_IGNORE, TestCode};
 use crate::Violation;
 
 /// The feature a `test-cfg` finding names when it shows how to gate part of
@@ -44,13 +44,45 @@ impl<'src> Walk<'src> {
         &self.attributes
     }
 
+    fn lines(&self) -> &[&'src str] {
+        &self.lines
+    }
+
+    fn wiring(&self) -> bool {
+        self.wiring
+    }
+
+    fn test(&self) -> bool {
+        self.test
+    }
+
+    fn test_mut(&mut self) -> &mut bool {
+        &mut self.test
+    }
+
+    fn depth(&self) -> usize {
+        self.depth
+    }
+
+    fn depth_mut(&mut self) -> &mut usize {
+        &mut self.depth
+    }
+
+    fn found_mut(&mut self) -> &mut Vec<Violation> {
+        &mut self.found
+    }
+
+    fn attributes_mut(&mut self) -> &mut Vec<(usize, usize)> {
+        &mut self.attributes
+    }
+
     fn home(&mut self, module: &ItemMod) {
         let name = module.ident.to_string();
         let message = match (&module.content, name.as_str()) {
             (Some(_), _) => format!(
                 "`{name}` is an inline test module. Move its body to `tests.rs` beside the folder's `mod.rs`, and declare `#[cfg(test)] mod tests;` there"
             ),
-            (None, "tests") if self.wiring && self.depth == 0 => return self.suite(module),
+            (None, "tests") if self.wiring() && self.depth() == 0 => return self.suite(module),
             (None, "tests") => "`mod tests;` sits outside a `lib.rs` or `mod.rs`. Make this module a directory, and declare its tests at the top of its `mod.rs`. A binary builds no test harness, so move a binary's tests into its library".to_string(),
             (None, _) => format!(
                 "`{name}` is a test module not named `tests`. Fold it into the folder's `tests` module, or gate a shared fixture with `#[cfg(any(test, feature = \"{FIXTURE_FEATURE}\"))]`"
@@ -147,7 +179,7 @@ impl<'src> Walk<'src> {
 
     /// The part of one line that falls between two positions.
     fn piece(&self, line: usize, start: LineColumn, end: LineColumn) -> String {
-        let text = self.lines.get(line - 1).copied().unwrap_or_default();
+        let text = self.lines().get(line - 1).copied().unwrap_or_default();
         let from = if line == start.line { start.column } else { 0 };
         let to = if line == end.line { end.column } else { text.chars().count() };
         text.chars()
@@ -162,7 +194,7 @@ impl<'src> Walk<'src> {
     /// with its attribute.
     fn trailed(&self, end: LineColumn) -> bool {
         let rest = self
-            .lines
+            .lines()
             .get(end.line - 1)
             .map(|text| text.chars().skip(end.column).collect::<String>())
             .unwrap_or_default();
@@ -170,7 +202,7 @@ impl<'src> Walk<'src> {
     }
 
     fn report(&mut self, start: usize, end: usize, rule: &'static str, message: String) {
-        self.found.push(Violation::new(start, end, rule, message));
+        self.found_mut().push(Violation::new(start, end, rule, message));
     }
 
     /// Everything a closure visits is test code.
@@ -178,18 +210,18 @@ impl<'src> Walk<'src> {
     where
         F: FnOnce(&mut Self),
     {
-        let outer = mem::replace(&mut self.test, true);
+        let outer = mem::replace(self.test_mut(), true);
         visit(self);
-        self.test = outer;
+        *self.test_mut() = outer;
     }
 
     fn nested<F>(&mut self, visit: F)
     where
         F: FnOnce(&mut Self),
     {
-        self.depth += 1;
+        *self.depth_mut() += 1;
         visit(self);
-        self.depth -= 1;
+        *self.depth_mut() -= 1;
     }
 
     fn item_attrs(item: &Item) -> &[Attribute] {
@@ -229,7 +261,7 @@ impl<'src> Walk<'src> {
     where
         F: FnOnce(&mut Self),
     {
-        if self.test || !TestCode::confines(attrs) {
+        if self.test() || !TestCode::confines(attrs) {
             return visit(self);
         }
         for attr in attrs {
@@ -244,8 +276,8 @@ impl<'ast> Visit<'ast> for Walk<'_> {
         let start = attr.pound_token.span.start().line;
         let close = attr.bracket_token.span.close().end();
         let end = close.line - usize::from(self.trailed(close));
-        self.attributes.push((start, end));
-        if !self.test && TestCode::mentions(attr) && !TestCode::fixture(attr) {
+        self.attributes_mut().push((start, end));
+        if !self.test() && TestCode::mentions(attr) && !TestCode::fixture(attr) {
             self.gated(attr);
         }
     }
@@ -253,7 +285,7 @@ impl<'ast> Visit<'ast> for Walk<'_> {
     fn visit_item(&mut self, item: &'ast Item) {
         match item {
             Item::Mod(_) => visit::visit_item(self, item),
-            Item::Fn(function) if !self.test && function.attrs.iter().any(TestCode::marks) => {
+            Item::Fn(function) if !self.test() && function.attrs.iter().any(TestCode::marks) => {
                 self.stray(function);
                 self.judge(&function.attrs, |walk| visit::visit_item(walk, item));
             }
@@ -271,7 +303,7 @@ impl<'ast> Visit<'ast> for Walk<'_> {
     /// Only the gate on a well-placed `mod tests;` answers to `test-cfg`.
     fn visit_item_mod(&mut self, module: &'ast ItemMod) {
         let home = module.ident == "tests" || TestCode::confines(&module.attrs);
-        if home && !self.test {
+        if home && !self.test() {
             self.home(module);
             self.nested(|walk| walk.confined(|walk| visit::visit_item_mod(walk, module)));
         } else {
@@ -298,7 +330,7 @@ impl<'ast> Visit<'ast> for Walk<'_> {
     }
 
     fn visit_macro(&mut self, mac: &'ast Macro) {
-        if !self.test {
+        if !self.test() {
             let spans = if mac.path.is_ident("cfg") {
                 TestCode::branches(mac.tokens.clone())
                     .then(|| mac.path.span())

@@ -2,8 +2,8 @@ use std::iter::successors;
 
 use tree_sitter::Node;
 
-use super::*;
-use crate::*;
+use super::{Crowd, Decl, Implementors, Item, Kind, ONE_TYPE_PER_FILE, PUB_FIELD, Scope};
+use crate::{Block, Directive, Place};
 
 /// A node carrying the source needed to judge its shape.
 #[derive(Clone, Copy)]
@@ -295,12 +295,33 @@ impl<'src> Scan<'src> {
     }
 
     /// `self.j` outside the accessor that returns it. A method call is not a
-    /// read, and neither is a tuple index.
+    /// read, and neither is a tuple index. Only an own type answers: the receiver
+    /// is `self`, or the field is declared by a struct in this file. A foreign
+    /// type's field (syn's `sig.ident`) has no accessor to call.
     fn reads_a_field(self) -> bool {
         self.field("field")
             .is_some_and(|field| field.kind_of() == "field_identifier")
             && !self.is_called()
             && !self.is_an_accessor_body()
+            && self.reads_an_own_field()
+    }
+
+    fn reads_an_own_field(self) -> bool {
+        self.field("value").is_some_and(|value| value.kind_of() == "self")
+            || self.named("field").is_some_and(|name| self.declares_field(name))
+    }
+
+    /// Whether a struct in this file names a field `name`.
+    fn declares_field(self, name: &str) -> bool {
+        let root = self.ancestors().last().unwrap_or(self);
+        root.fields().any(|field| field == name)
+    }
+
+    fn fields(self) -> Box<dyn Iterator<Item = &'src str> + 'src> {
+        match self.kind_of() {
+            "field_declaration" => Box::new(self.named("name").into_iter()),
+            _ => Box::new(self.children().flat_map(Scan::fields)),
+        }
     }
 
     fn is_called(self) -> bool {
@@ -360,7 +381,10 @@ impl<'src> Scan<'src> {
                 .node()
                 .prev_sibling()
                 .and_then(|dot| dot.prev_sibling())
-                .is_some_and(|receiver| matches!(receiver.kind(), "identifier" | "self" | "token_tree"))
+                .is_some_and(|receiver| {
+                    receiver.kind() == "self"
+                        || (matches!(receiver.kind(), "identifier" | "token_tree") && self.declares_field(self.text()))
+                })
             && !self.node().next_sibling().is_some_and(|next| {
                 matches!(next.kind(), "!" | "::")
                     || (next.kind() == "token_tree" && self.src()[next.byte_range()].starts_with('('))

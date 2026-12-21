@@ -2,7 +2,7 @@ use std::collections::HashSet;
 
 use syn::{Expr, Item, ItemMod, Lit, Meta};
 
-use super::*;
+use super::{Package, Probe, TestCode};
 
 /// The module tree a crate root declares, followed file by file through
 /// `mod x;` and `#[path]`, whatever `cfg` gates each module.
@@ -14,6 +14,14 @@ pub(super) struct ModTree<'pkg> {
 impl<'pkg> ModTree<'pkg> {
     pub(super) fn new(package: &'pkg Package, read: &'pkg dyn Fn(&str) -> Option<String>) -> Self {
         Self { package, read }
+    }
+
+    fn package(&self) -> &'pkg Package {
+        self.package
+    }
+
+    fn read(&self) -> &'pkg dyn Fn(&str) -> Option<String> {
+        self.read
     }
 
     /// A test in any file of the tree, or a macro body that writes one.
@@ -61,7 +69,7 @@ impl<'pkg> ModTree<'pkg> {
     }
 
     fn parse(&self, path: &str) -> Option<syn::File> {
-        (self.read)(path).and_then(|src| syn::parse_file(&src).ok())
+        (self.read())(path).and_then(|src| syn::parse_file(&src).ok())
     }
 
     /// A `lib.rs`, `main.rs` or `mod.rs` declares modules beside itself; any
@@ -96,7 +104,7 @@ impl<'pkg> ModTree<'pkg> {
             (None, Some(path)) => vec![(Self::join(base, &path), confined)],
             (None, None) => [format!("{inner}.rs"), Self::join(&inner, "mod.rs")]
                 .into_iter()
-                .filter(|candidate| self.package.has(candidate))
+                .filter(|candidate| self.package().has(candidate))
                 .take(1)
                 .map(|file| (file, confined))
                 .collect(),
