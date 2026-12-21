@@ -1,4 +1,4 @@
-name: ci
+name: CI
 
 on:
   push:
@@ -8,9 +8,27 @@ on:
 
 jobs:
   check:
+    name: Nix Checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: cachix/install-nix-action@v31
-      - name: nix flake check
+      - name: Check Out
+        uses: actions/checkout@v7
+      - name: Install Nix
+        uses: cachix/install-nix-action@v31
+      - name: Flake Check
         run: nix flake check -L --option abort-on-warn true
+
+  # The Lean linters and their #guard_msgs tests, every warning an error.
+  lean:
+    name: Lean Style
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Out
+        uses: actions/checkout@v7
+      - name: Build and Test
+        uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: lean
+          build-args: --wfail
+          test: false
+          lint: false
