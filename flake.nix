@@ -1,5 +1,5 @@
 {
-  description = "One way to write it: a strict formatter + linter for Nix repos (treefmt)";
+  description = "One way to write it: the house style for each language I write, one folder each";
 
   # Only for this repo's own checks; consumers pass their own pkgs.
   inputs.nixpkgs.url = "https://channels.nixos.org/nixpkgs-unstable/nixexprs.tar.xz";
@@ -24,7 +24,7 @@
             pkgs,
             excludes ? [ ],
           }:
-          pkgs.callPackage ./nix/treefmt.nix { inherit excludes; };
+          pkgs.callPackage ./treefmt.nix { inherit excludes; };
 
         # A check that flake.lock holds one copy of every dependency.
         lockfile = { pkgs, lockfile }: pkgs.callPackage ./nix/lockfile.nix { } lockfile;
