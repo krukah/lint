@@ -17,9 +17,9 @@ fn selected_respects_path_boundaries() {
 #[test]
 fn an_opt_in_rule_gates_nothing() {
     let none = HashSet::new();
-    let asked = HashSet::from(["forwarding-closure"]);
-    assert!(!Args::enforced("forwarding-closure", &none));
-    assert!(Args::enforced("forwarding-closure", &asked));
+    let asked = HashSet::from(["test-home"]);
+    assert!(!Args::enforced("test-home", &none));
+    assert!(Args::enforced("test-home", &asked));
 }
 
 #[test]

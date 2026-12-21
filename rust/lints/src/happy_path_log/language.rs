@@ -184,7 +184,8 @@ impl Language {
         lines[..node.start_position().row.min(lines.len())]
             .iter()
             .rev()
-            .map(|line| line.trim())
+            .copied()
+            .map(str::trim)
             .take_while(|line| line.starts_with("//") || line.starts_with("#["))
             .any(|line| Directive::grants(line, HAPPY_PATH_LOG))
     }

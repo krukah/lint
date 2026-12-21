@@ -26,7 +26,6 @@ pub const ASSERTION_ROOTS: &[&str] = &[];
 
 impl Language {
     /// Flags each trait-relation assertion under `ASSERTION_ROOTS`.
-    #[must_use]
     pub fn impl_assertion_home(self, path: &str, src: &str, changed: Option<&[Range<usize>]>) -> Vec<Violation> {
         self.impl_assertion_home_in(ASSERTION_ROOTS, path, src, changed)
     }

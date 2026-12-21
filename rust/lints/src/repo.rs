@@ -33,7 +33,6 @@ impl Repo {
         })
     }
 
-    #[must_use]
     pub fn root(&self) -> &Path {
         &self.root
     }
@@ -120,7 +119,6 @@ impl Repo {
             .collect())
     }
 
-    #[must_use]
     pub fn excluded(path: &str) -> bool {
         path.contains("/generated/")
             || path.starts_with("target/")
@@ -131,7 +129,6 @@ impl Repo {
             || path.starts_with(".claude/")
     }
 
-    #[must_use]
     pub fn scoped_out(rule: &str, path: &str) -> bool {
         SCOPED_OUT
             .iter()

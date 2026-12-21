@@ -21,7 +21,6 @@ impl<'src> TestFile<'src> {
     /// `relative` is the file's path from its package root, so `src/a.rs`
     /// and `tests/b.rs` tell a module from a cargo integration test.
     /// `confined` marks a file that only a test-confined module declares.
-    #[must_use]
     pub fn new(relative: &'src str, src: &'src str, confined: bool) -> Self {
         Self {
             relative,
@@ -38,7 +37,6 @@ impl<'src> TestFile<'src> {
         Self { parent, ..self }
     }
 
-    #[must_use]
     pub fn check(&self) -> Vec<Violation> {
         let Ok(file) = syn::parse_file(self.src()) else {
             return self.placement().into_iter().collect();

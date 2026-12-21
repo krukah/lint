@@ -13,7 +13,6 @@ pub struct Package {
 
 impl Package {
     /// `dir` is the path from the repository root; the root itself is `""`.
-    #[must_use]
     pub fn new(dir: &str, manifest: &str, files: Vec<String>) -> Self {
         Self {
             dir: dir.to_string(),
@@ -22,27 +21,22 @@ impl Package {
         }
     }
 
-    #[must_use]
     pub fn dir(&self) -> &str {
         &self.dir
     }
 
-    #[must_use]
     pub fn manifest(&self) -> &Manifest {
         &self.manifest
     }
 
-    #[must_use]
     pub fn manifest_path(&self) -> String {
         self.full_path("Cargo.toml")
     }
 
-    #[must_use]
     pub fn files(&self) -> &[String] {
         &self.files
     }
 
-    #[must_use]
     pub fn name(&self) -> &str {
         self.manifest()
             .table("package")
@@ -50,14 +44,12 @@ impl Package {
             .unwrap_or_default()
     }
 
-    #[must_use]
     pub fn has(&self, relative: &str) -> bool {
         self.files().iter().any(|file| file == relative)
     }
 
     /// Whether `foo.rs` has a `foo/` directory that holds a module besides
     /// the `tests` suite.
-    #[must_use]
     pub fn parent(&self, relative: &str) -> bool {
         let Some(stem) = relative.strip_suffix(".rs") else {
             return false;
@@ -70,7 +62,6 @@ impl Package {
 
     /// Every file Cargo builds as a crate root: a target path the manifest
     /// names, or a file Cargo finds by itself.
-    #[must_use]
     pub fn roots(&self) -> Vec<String> {
         let declared = ["lib", "bin", "bench", "test", "example"]
             .into_iter()
@@ -88,7 +79,6 @@ impl Package {
     }
 
     /// The path below this package's directory, when it sits there.
-    #[must_use]
     pub fn relative<'path>(&self, path: &'path str) -> Option<&'path str> {
         if self.dir().is_empty() {
             return Some(path);
@@ -97,7 +87,6 @@ impl Package {
     }
 
     /// The path from the repository root.
-    #[must_use]
     pub fn full_path(&self, relative: &str) -> String {
         if self.dir().is_empty() {
             relative.to_string()

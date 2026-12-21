@@ -37,7 +37,6 @@ pub const RULES: &[&str] = &[
 /// A rule that fires only when `--enable` or `--only` names it, so CI never
 /// fails on one. Every other rule gates every file a PR touches.
 pub const OPT_IN_RULES: &[&str] = &[
-    shape::FORWARDING_CLOSURE,
     test_rules::TEST_HOME,
     test_rules::TEST_CFG,
     test_rules::TEST_IGNORE,

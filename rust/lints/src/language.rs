@@ -44,7 +44,6 @@ pub enum Language {
 impl Language {
     /// A `.d.ts` or `.d.mts` is a declaration file, not source, and its compound
     /// suffix reads as `ts` to `Path::extension`, so it is settled before the lookup.
-    #[must_use]
     pub fn for_path(path: &str) -> Option<Self> {
         if path.ends_with(".d.ts") || path.ends_with(".d.mts") {
             return None;

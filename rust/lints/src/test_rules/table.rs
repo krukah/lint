@@ -27,27 +27,22 @@ impl Table {
         self.keys_mut().push((key.to_string(), value.to_string(), line));
     }
 
-    #[must_use]
     pub fn name(&self) -> &str {
         &self.name
     }
 
-    #[must_use]
     pub fn line(&self) -> usize {
         self.line
     }
 
-    #[must_use]
     pub fn get(&self, key: &str) -> Option<&str> {
         self.entry(key).map(|(_, value, _)| value.as_str())
     }
 
-    #[must_use]
     pub fn flag(&self, key: &str) -> Option<bool> {
         self.get(key).and_then(|value| value.parse().ok())
     }
 
-    #[must_use]
     pub fn key_line(&self, key: &str) -> Option<usize> {
         self.entry(key).map(|(_, _, line)| *line)
     }

@@ -5,21 +5,21 @@ impl Language {
     /// owns the shape rules, including the `free-function` a bare `fn` trips.
     fn comment_rules(self, src: &str) -> Vec<&'static str> {
         self.lint_file("a.rs", src, None)
-            .into_iter()
-            .map(|v| v.rule())
+            .iter()
+            .map(Violation::rule)
             .filter(|rule| !OPT_IN_RULES.contains(rule))
             .filter(|rule| *rule != shape::FREE_FUNCTION)
             .collect()
     }
 
     fn source_rules(self, src: &str) -> Vec<&'static str> {
-        self.lint_source(src).into_iter().map(|v| v.rule()).collect()
+        self.lint_source(src).iter().map(Violation::rule).collect()
     }
 
     fn ratio_rules(self, src: &str) -> Vec<&'static str> {
         self.lint_file("a_test.rs", src, None)
-            .into_iter()
-            .map(|v| v.rule())
+            .iter()
+            .map(Violation::rule)
             .collect()
     }
 }
@@ -467,8 +467,8 @@ fn tsx_jsx_comment_passes_and_enum_fails() {
     assert_eq!(
         Language::Tsx
             .lint_source(enum_src)
-            .into_iter()
-            .map(|v| v.rule())
+            .iter()
+            .map(Violation::rule)
             .collect::<Vec<_>>(),
         vec!["type-comment"]
     );

@@ -40,17 +40,14 @@ impl Unit {
         }
     }
 
-    #[must_use]
     pub fn name(&self) -> &str {
         &self.name
     }
 
-    #[must_use]
     pub fn line(&self) -> usize {
         self.line
     }
 
-    #[must_use]
     pub fn score(&self) -> usize {
         self.score
     }

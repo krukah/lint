@@ -380,7 +380,8 @@ impl<'src> Scan<'src> {
             && self
                 .node()
                 .prev_sibling()
-                .and_then(|dot| dot.prev_sibling())
+                .as_ref()
+                .and_then(Node::prev_sibling)
                 .is_some_and(|receiver| {
                     receiver.kind() == "self"
                         || (matches!(receiver.kind(), "identifier" | "token_tree") && self.declares_field(self.text()))

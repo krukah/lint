@@ -34,37 +34,30 @@ pub struct Args {
 }
 
 impl Args {
-    #[must_use]
     pub fn base(&self) -> Option<&str> {
         self.base.as_deref()
     }
 
-    #[must_use]
     pub fn all(&self) -> bool {
         self.all
     }
 
-    #[must_use]
     pub fn enable(&self) -> &[String] {
         &self.enable
     }
 
-    #[must_use]
     pub fn only(&self) -> &[String] {
         &self.only
     }
 
-    #[must_use]
     pub fn census(&self) -> bool {
         self.census
     }
 
-    #[must_use]
     pub fn paths(&self) -> &[String] {
         &self.paths
     }
 
-    #[must_use]
     pub fn selected(path: &str, prefixes: &[String]) -> bool {
         prefixes.is_empty()
             || prefixes.iter().any(|prefix| {
@@ -73,7 +66,6 @@ impl Args {
             })
     }
 
-    #[must_use]
     pub fn enforced(rule: &str, enabled: &HashSet<&str>) -> bool {
         !OPT_IN_RULES.contains(&rule) || enabled.contains(rule)
     }

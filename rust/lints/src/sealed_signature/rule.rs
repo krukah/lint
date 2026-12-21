@@ -38,7 +38,6 @@ const COLLECTION_MODULES: &[&str] = &[
 
 impl Language {
     /// Judges every public signature in a file under `SEALED_PATHS`.
-    #[must_use]
     pub fn sealed_signature(self, path: &str, src: &str) -> Vec<Violation> {
         self.sealed_signature_in(SEALED_PATHS, path, src)
     }
@@ -99,7 +98,7 @@ impl Language {
 
     /// A trait method, default body or not, is as public as its trait.
     fn sealed_is_public(item: Node, src: &str) -> bool {
-        let owner = item.parent().and_then(|list| list.parent());
+        let owner = item.parent().as_ref().and_then(Node::parent);
         match owner {
             Some(owner) if owner.kind() == "trait_item" => Self::sealed_pub(owner, src),
             _ => Self::sealed_pub(item, src),
