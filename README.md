@@ -1,8 +1,9 @@
 # lint
 
-One way to write each thing. A [treefmt](https://treefmt.com) formatter for
-Nix repos that rewrites what it can and fails on the rest, so semantically equal
-code converges on one spelling.
+One way to write each thing: the home of every house style. A
+[treefmt](https://treefmt.com) formatter that rewrites what it can and fails on
+the rest, so semantically equal code converges on one spelling, plus the Rust
+house style in [rust/](rust).
 
 | Step | Does |
 |---|---|
@@ -34,3 +35,20 @@ outputs = { self, nixpkgs, lint, ... }: {
 ```
 
 `lint.lib.treefmt` takes `excludes` (treefmt globs) for paths to leave alone.
+
+## Rust
+
+| Output | Is |
+|---|---|
+| `lib.rust.rustfmt` | [rust/rustfmt.toml](rust/rustfmt.toml), the layout `lib.treefmt` formats Rust with |
+| `lib.rust.lints` | [rust/lints.toml](rust/lints.toml), the clippy and rustc tables a repo pastes into its root `Cargo.toml` |
+| `lib.rust.manifest` | a check that a `Cargo.toml` still carries those tables, since Cargo can't inherit them across repos |
+| `packages.lints` | House Lint, the [AST and comment rules](rust/lints) clippy can't express |
+
+```nix
+checks.aarch64-darwin.lints = lint.lib.rust.manifest { inherit pkgs; manifest = ./Cargo.toml; };
+```
+
+```bash
+nix run github:krukah/lint#lints -- --base origin/main
+```

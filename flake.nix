@@ -28,7 +28,20 @@
 
         # A check that flake.lock holds one copy of every dependency.
         lockfile = { pkgs, lockfile }: pkgs.callPackage ./lockfile.nix { } lockfile;
+
+        # The Rust house style: the rustfmt layout, the clippy tables a Cargo.toml
+        # pastes in, and a check that one still matches them.
+        rust = {
+          rustfmt = ./rust/rustfmt.toml;
+          lints = ./rust/lints.toml;
+          manifest = { pkgs, manifest }: pkgs.callPackage ./rust/manifest.nix { } manifest;
+        };
       };
+
+      packages = forAllSystems (pkgs: {
+        lints = pkgs.callPackage ./rust/package.nix { };
+        default = self.packages.${pkgs.stdenv.hostPlatform.system}.lints;
+      });
 
       formatter = forAllSystems (pkgs: self.lib.treefmt { inherit pkgs; });
 
@@ -37,6 +50,11 @@
         lockfile = self.lib.lockfile {
           inherit pkgs;
           lockfile = ./flake.lock;
+        };
+        lints = self.packages.${pkgs.stdenv.hostPlatform.system}.lints;
+        manifest = self.lib.rust.manifest {
+          inherit pkgs;
+          manifest = ./rust/lints/Cargo.toml;
         };
       });
     };
