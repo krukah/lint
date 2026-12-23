@@ -17,9 +17,23 @@ fn selected_respects_path_boundaries() {
 #[test]
 fn an_opt_in_rule_gates_nothing() {
     let none = HashSet::new();
-    let asked = HashSet::from(["test-home"]);
-    assert!(!Args::enforced("test-home", &none));
-    assert!(Args::enforced("test-home", &asked));
+    OPT_IN_RULES.iter().for_each(|rule| {
+        assert!(!Args::enforced(rule, &none));
+        assert!(Args::enforced(rule, &HashSet::from([*rule])));
+    });
+}
+
+#[test]
+fn the_test_layout_gates_without_being_asked_for() {
+    let plain = Args::parse_from(["lints"]);
+    [
+        test_rules::TEST_HOME,
+        test_rules::TEST_CFG,
+        test_rules::TEST_IGNORE,
+        test_rules::TEST_HARNESS,
+    ]
+    .into_iter()
+    .for_each(|rule| assert!(plain.reports(rule), "{rule}"));
 }
 
 #[test]
@@ -35,7 +49,6 @@ fn every_other_rule_gates_every_file_a_pr_touches() {
 fn only_narrows_a_run_and_enables_what_it_names() {
     let plain = Args::parse_from(["lints"]);
     assert!(plain.reports("long-comment"));
-    assert!(!plain.reports("test-home"));
     let only = Args::parse_from(["lints", "--only", "test-home"]);
     assert!(only.reports("test-home"));
     assert!(!only.reports("long-comment"));

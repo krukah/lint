@@ -19,9 +19,10 @@ it writes.
 
 ## What does not
 
-The four test-layout rules below, in "Test rules", sit in `OPT_IN_RULES`. A
-rule there fires only when `--enable` or `--only` names it, so CI never sees one.
+Nothing today. A rule in `OPT_IN_RULES` fires only when `--enable` or `--only`
+names it, so CI never sees one, and the list is empty.
 
+The test-layout rules (`test-home`, `test-cfg`, `test-ignore`, `test-harness`),
 `forwarding-closure` (`|d| d.magnitude()`, which `D::magnitude` says better),
 `type-hint` (`let a: Vec<_> = b.collect()`, which a turbofish says better),
 `inline-bound` (`fn f<T: Clone>`, which a `where` clause says better) and
@@ -154,8 +155,10 @@ the prefixes in `TS_ROOTS` (every path, by default). Keep an audit line with
 ## Test rules
 
 `test-home`, `test-cfg`, `test-ignore` and `test-harness` hold a crate to one
-test layout. `TestCode` in `test_rules/test_code.rs` is the one judge of test
-code; the comment rules ask it too. Add a test mark or a `cfg` form there.
+test layout, and all four gate. A file a diff touches answers for the whole
+file, and a package a diff touches answers for its manifest. `TestCode` in
+`test_rules/test_code.rs` is the one judge of test code; the comment rules ask
+it too. Add a test mark or a `cfg` form there.
 
 - A directory module's wiring file (`lib.rs`, `mod.rs`, or `foo.rs` beside
   `foo/`) declares a bare `#[cfg(test)] mod tests;`, and the suite is

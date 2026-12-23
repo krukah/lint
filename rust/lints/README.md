@@ -16,8 +16,8 @@ nix run github:krukah/lint#lints -- --all --only free-function
 # rank every function, method, and closure by branch complexity
 nix run github:krukah/lint#lints -- --all --census
 
-# add an opt-in rule to your own diff
-nix run github:krukah/lint#lints -- --enable test-home
+# where the tests sit wrong, across every tracked file
+nix run github:krukah/lint#lints -- --all --only test-home --only test-cfg --only test-ignore --only test-harness
 ```
 
 `--only` implies `--enable`, so naming a rule is enough to see it.
