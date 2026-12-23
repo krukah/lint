@@ -138,7 +138,7 @@ fn lint_file_reports_the_rule_and_accepts_its_directive() {
         .lint_file(RUST_PATH, src, None)
         .into_iter()
         .map(|violation| violation.rule())
-        .filter(|rule| !OPT_IN_RULES.contains(rule) && *rule != shape::FREE_FUNCTION)
+        .filter(|rule| *rule != shape::FREE_FUNCTION)
         .collect::<Vec<_>>();
     assert_eq!(rules, vec![HAPPY_PATH_LOG]);
 }

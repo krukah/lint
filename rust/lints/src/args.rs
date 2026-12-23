@@ -1,9 +1,7 @@
-use std::collections::HashSet;
-
 use clap::Parser;
 use clap::builder::PossibleValuesParser;
 
-use crate::{OPT_IN_RULES, RULES};
+use crate::RULES;
 
 #[derive(Parser)]
 #[command(name = "lints", about = "Diff-scoped house-style linter for Rust and TypeScript")]
@@ -16,10 +14,6 @@ pub struct Args {
     /// Lint whole files instead of only diff-touched comment blocks
     #[arg(long)]
     all: bool,
-
-    /// Also enforce a rule that is off by default
-    #[arg(long = "enable", value_name = "RULE", value_parser = PossibleValuesParser::new(RULES))]
-    enable: Vec<String>,
 
     /// Report only these rules
     #[arg(long = "only", value_name = "RULE", value_parser = PossibleValuesParser::new(RULES))]
@@ -42,10 +36,6 @@ impl Args {
         self.all
     }
 
-    pub fn enable(&self) -> &[String] {
-        &self.enable
-    }
-
     pub fn only(&self) -> &[String] {
         &self.only
     }
@@ -66,19 +56,8 @@ impl Args {
             })
     }
 
-    pub fn enforced(rule: &str, enabled: &HashSet<&str>) -> bool {
-        !OPT_IN_RULES.contains(&rule) || enabled.contains(rule)
-    }
-
-    /// Whether this run reports `rule`: `--only` admits it, and it gates or
-    /// `--enable` or `--only` names it.
+    /// Whether this run reports `rule`: every rule, unless `--only` narrows it.
     pub fn reports(&self, rule: &str) -> bool {
-        let enabled = self
-            .enable()
-            .iter()
-            .chain(self.only())
-            .map(String::as_str)
-            .collect::<HashSet<&str>>();
-        (self.only().is_empty() || self.only().iter().any(|only| only == rule)) && Self::enforced(rule, &enabled)
+        self.only().is_empty() || self.only().iter().any(|only| only == rule)
     }
 }

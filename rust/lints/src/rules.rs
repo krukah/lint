@@ -1,8 +1,9 @@
 use crate::{
-    ENTRY_FILE, HAPPY_PATH_LOG, IMPL_ASSERTION_HOME, ONE_FILE_DIRECTORY, SEALED_SIGNATURE, WIRING_FILE,
+    BLANK_LINE, ENTRY_FILE, HAPPY_PATH_LOG, IMPL_ASSERTION_HOME, ONE_FILE_DIRECTORY, SEALED_SIGNATURE, WIRING_FILE,
     anyhow_typed_error, complexity, shape, stringly_error, test_rules,
 };
 
+/// Every rule gates. One that cannot gate yet does not land.
 pub const RULES: &[&str] = &[
     "long-comment",
     "long-doc-comment",
@@ -28,16 +29,12 @@ pub const RULES: &[&str] = &[
     SEALED_SIGNATURE,
     IMPL_ASSERTION_HOME,
     HAPPY_PATH_LOG,
+    BLANK_LINE,
     test_rules::TEST_HOME,
     test_rules::TEST_CFG,
     test_rules::TEST_IGNORE,
     test_rules::TEST_HARNESS,
 ];
-
-/// A rule that fires only when `--enable` or `--only` names it, so CI never
-/// fails on one. Every other rule gates every file a PR touches.
-/// Empty while every rule gates; a new rule lands here to be measured first.
-pub const OPT_IN_RULES: &[&str] = &[];
 
 pub const MAX_COMMENT_LINES: usize = 2;
 pub const MAX_DOC_COMMENT_LINES: usize = 5;
