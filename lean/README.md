@@ -76,6 +76,8 @@ linter off.
 ## Fix shapes automatically
 
 `shape.py FILE...` rewrites files until the shape linter has nothing left it can fix (all but the tactic budget).
+It also lines up what no linter checks: the patterns and `=>` of adjacent one-line match arms, and the names,
+binders and `:` of adjacent one-line constructors.
 Run it from the consumer's root, where `lake env lean` sees `Style`:
 
 ```bash
