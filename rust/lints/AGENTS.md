@@ -11,24 +11,11 @@ places, and each rule lives in exactly one of them:
 
 ## What gates a PR
 
-Every rule outside `OPT_IN_RULES`, on every file a diff touches. The comment
-rules judge the comment blocks the diff reaches; every other rule judges the
-whole file. A file the PR creates, renames, or moves answers for every line.
-The standing count of each of these rules is zero, so a PR pays only for what
-it writes.
-
-## What does not
-
-The four test-layout rules below, in "Test rules", sit in `OPT_IN_RULES`. A
-rule there fires only when `--enable` or `--only` names it, so CI never sees one.
-
-`forwarding-closure` (`|d| d.magnitude()`, which `D::magnitude` says better),
-`type-hint` (`let a: Vec<_> = b.collect()`, which a turbofish says better),
-`inline-bound` (`fn f<T: Clone>`, which a `where` clause says better) and
-`field-access` gate like every other rule.
-
-To start gating an opt-in rule, drive its count to zero, then move it out of
-`OPT_IN_RULES` in `rules.rs`.
+Every rule, on every file a diff touches. No rule is optional: one that enforces
+nothing is documentation. The comment rules judge the comment blocks the diff
+reaches; every other rule judges the whole file. A file the PR creates, renames,
+or moves answers for every line. The standing count of each of these rules is
+zero, so a PR pays only for what it writes.
 
 ## The standing count
 
@@ -151,11 +138,26 @@ and `benches/`; TypeScript skips specs, tests, fixtures and `scripts/`, under
 the prefixes in `TS_ROOTS` (every path, by default). Keep an audit line with
 `// lint:allow(happy-path-log) <reason>` directly above it.
 
+## blank-line
+
+Blank lines go between blocks, never inside them. A function body holds none,
+nested expressions and closures included; one that needs sections is several
+functions. Between items the reverse holds: a block (a `fn`, `impl`, `trait`,
+`struct`, `enum`, `union` or `mod` with a body) that spans lines is set apart
+from the block below it, and an `impl` or `trait` sets its associated types and
+constants apart from its first function.
+
+Bare signatures and one-line items may cuddle. An item declared inside a body
+may stand apart. String literals, comments and macro input answer to nothing.
+Rust only; rustfmt enforces neither half.
+
 ## Test rules
 
 `test-home`, `test-cfg`, `test-ignore` and `test-harness` hold a crate to one
-test layout. `TestCode` in `test_rules/test_code.rs` is the one judge of test
-code; the comment rules ask it too. Add a test mark or a `cfg` form there.
+test layout. A file a diff touches answers for the whole
+file, and a package a diff touches answers for its manifest. `TestCode` in
+`test_rules/test_code.rs` is the one judge of test code; the comment rules ask
+it too. Add a test mark or a `cfg` form there.
 
 - A directory module's wiring file (`lib.rs`, `mod.rs`, or `foo.rs` beside
   `foo/`) declares a bare `#[cfg(test)] mod tests;`, and the suite is
@@ -189,13 +191,14 @@ The crate holds itself to its own rules, so `lib.rs`, `main.rs` and each
 
 | File | Holds |
 |---|---|
-| `rules.rs` | every rule name, `OPT_IN_RULES`, the comment caps |
+| `rules.rs` | every rule name, the comment caps |
 | `lint.rs` | `Language::lint_file`, the one entry point |
 | `block.rs`, `check.rs` | a comment `Block`: how one is read, and the comment rules it answers to |
 | `directive.rs` | `lint:allow` parsing |
 | `entry.rs`, `crowd_dir.rs` | `wiring-file` / `entry-file`, and `Violation::crowding` |
 | `diff.rs` | `Diff`: the lines a unified diff adds |
 | `happy_path_log/` | `happy-path-log`; its constants name the repo's log macros and TypeScript roots |
+| `blank_line/` | `blank-line` |
 | `complexity/`, `shape/` | `branch-complexity`, and the AST shape rules; `language.rs` in each holds the `impl Language` |
 | `test_rules/` | the test-layout rules, `TestCode`, and the Cargo package model they read |
 | `args.rs`, `repo.rs`, `lints_error.rs` | CLI flags, the git checkout and its scoped-out paths, `LintsError`; in the library, so `tests/` reaches them |
@@ -205,9 +208,9 @@ The crate holds itself to its own rules, so `lib.rs`, `main.rs` and each
 ## Adding a rule
 
 A shape rule is a node kind and a predicate. Add the variant to `shape::Kind`,
-its node kind to `Scan::kind`, and the rule name to both `RULES` and
-`OPT_IN_RULES` in `rules.rs`. Land it opt-in, measure it with `--all --only`, and
-promote it once the count on the files a PR touches is one you would enforce.
+its node kind to `Scan::kind`, and the rule name to `RULES` in `rules.rs`. It
+gates from the commit that adds it, so measure it with `--all --only` against the
+repos that pin this one before it merges.
 
 Test it against the workspace before you ship it. A rule that fires on a correct
 file teaches people to suppress rules.

@@ -16,15 +16,15 @@ nix run github:krukah/lint#lints -- --all --only free-function
 # rank every function, method, and closure by branch complexity
 nix run github:krukah/lint#lints -- --all --census
 
-# add an opt-in rule to your own diff
-nix run github:krukah/lint#lints -- --enable test-home
+# where the tests sit wrong, across every tracked file
+nix run github:krukah/lint#lints -- --all --only test-home --only test-cfg --only test-ignore --only test-harness
 ```
 
-`--only` implies `--enable`, so naming a rule is enough to see it.
+Every rule gates; `--only` narrows a run and nothing widens one.
 
 Every rule opts out with `// lint:allow(<rule>) <reason>` on the line above the
 construct. The reason is not optional, and the directive covers only the
 construct it sits above.
 
 `AGENTS.md` beside this file has what each rule decides, what gates a PR, and
-how to promote a rule. The clippy half of the style is `../lints.toml`.
+how to add a rule. The clippy half of the style is `../lints.toml`.

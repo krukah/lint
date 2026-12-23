@@ -1,4 +1,5 @@
 mod args;
+mod blank_line;
 mod block;
 mod check;
 mod comment_shape;
@@ -27,6 +28,7 @@ pub mod stringly_error;
 pub mod test_rules;
 
 pub use args::*;
+pub use blank_line::*;
 pub(crate) use block::Block;
 pub(crate) use comment_shape::CommentShape;
 pub use crowd_dir::*;

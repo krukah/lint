@@ -1,5 +1,3 @@
-use std::collections::HashSet;
-
 use clap::Parser;
 
 use crate::*;
@@ -15,30 +13,10 @@ fn selected_respects_path_boundaries() {
 }
 
 #[test]
-fn an_opt_in_rule_gates_nothing() {
-    let none = HashSet::new();
-    let asked = HashSet::from(["test-home"]);
-    assert!(!Args::enforced("test-home", &none));
-    assert!(Args::enforced("test-home", &asked));
-}
-
-#[test]
-fn every_other_rule_gates_every_file_a_pr_touches() {
-    let none = HashSet::new();
-    RULES
-        .iter()
-        .filter(|rule| !OPT_IN_RULES.contains(rule))
-        .for_each(|rule| assert!(Args::enforced(rule, &none)));
-}
-
-#[test]
-fn only_narrows_a_run_and_enables_what_it_names() {
+fn every_rule_gates_and_only_narrows_the_run() {
     let plain = Args::parse_from(["lints"]);
-    assert!(plain.reports("long-comment"));
-    assert!(!plain.reports("test-home"));
+    RULES.iter().for_each(|rule| assert!(plain.reports(rule), "{rule}"));
     let only = Args::parse_from(["lints", "--only", "test-home"]);
     assert!(only.reports("test-home"));
     assert!(!only.reports("long-comment"));
-    let enabled = Args::parse_from(["lints", "--enable", "test-home"]);
-    assert!(enabled.reports("test-home") && enabled.reports("long-comment"));
 }

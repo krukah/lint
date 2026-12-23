@@ -7,7 +7,6 @@ impl Language {
         self.lint_file("a.rs", src, None)
             .iter()
             .map(Violation::rule)
-            .filter(|rule| !OPT_IN_RULES.contains(rule))
             .filter(|rule| *rule != shape::FREE_FUNCTION)
             .collect()
     }

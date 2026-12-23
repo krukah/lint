@@ -19,6 +19,7 @@ impl Language {
         violations.extend(self.stringly_error(src, changed));
         violations.extend(self.anyhow_typed_error(src, changed));
         violations.extend(self.sealed_signature(path, src));
+        violations.extend(self.blank_line(src));
         violations.extend(Entry::check(path, src));
         violations.extend(self.check_doc_code_ratio(src));
         violations.extend(self.happy_path_log(path, src, changed));
