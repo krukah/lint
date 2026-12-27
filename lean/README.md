@@ -1,6 +1,6 @@
 # style: house-style linters for Lean 4
 
-Ten command linters, a check on their switches and a whole-build audit, one Lake package, no Mathlib dependency (it
+Nine command linters, a check on their switches and a whole-build audit, one Lake package, no Mathlib dependency (it
 builds against `Lean` alone; the vocabulary names Mathlib's syntax kinds as strings, so it fits Mathlib projects too).
 Toolchain: see `lean-toolchain`; a consumer must be on the same Lean version.
 
