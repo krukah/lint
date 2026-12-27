@@ -6,3 +6,5 @@ import Style.Length
 import Style.Pattern
 import Style.Repeat
 import Style.Shape
+import Style.Types
+import Style.Waived

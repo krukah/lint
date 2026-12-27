@@ -3,7 +3,7 @@ version = "0.1.0"
 description = "House-style linters for Lean 4: vocabulary, layout, casing, names, file length"
 keywords = ["lean", "linter", "style"]
 license = "Apache-2.0"
-defaultTargets = ["Style", "StyleTest"]
+defaultTargets = ["Style", "StyleTest", "audit"]
 
 [leanOptions]
 relaxedAutoImplicit = false
@@ -15,4 +15,9 @@ name = "Style"
 # The linters' tests: `#guard_msgs` and `#guard`, checked when the module builds.
 [[lean_lib]]
 name = "StyleTest"
-leanOptions = { weak.linter.allowlist = false, weak.linter.pattern = false, weak.linter.casing = false, weak.linter.header = false, weak.linter.length = false, weak.linter.repeats = false }
+leanOptions = { weak.linter.allowlist = false, weak.linter.pattern = false, weak.linter.casing = false, weak.linter.header = false, weak.linter.length = false, weak.linter.repeats = false, weak.linter.waived = "allowlist, pattern, casing, header, length, repeats: each probe turns on the one linter it tests" }
+
+# `lake exe audit`: what only the whole build shows.
+[[lean_exe]]
+name = "audit"
+root = "Audit"

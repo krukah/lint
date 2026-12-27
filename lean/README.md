@@ -1,8 +1,8 @@
 # style: house-style linters for Lean 4
 
-Ten command linters, one Lake package, no Mathlib dependency (it builds against `Lean` alone; the vocabulary
-names Mathlib's syntax kinds as strings, so it fits Mathlib projects too). Toolchain: see `lean-toolchain`; a
-consumer must be on the same Lean version.
+Ten command linters, a check on their switches and a whole-build audit, one Lake package, no Mathlib dependency (it
+builds against `Lean` alone; the vocabulary names Mathlib's syntax kinds as strings, so it fits Mathlib projects too).
+Toolchain: see `lean-toolchain`; a consumer must be on the same Lean version.
 
 | Option (all on by default) | File | Enforces |
 | --- | --- | --- |
@@ -14,6 +14,8 @@ consumer must be on the same Lean version.
 | `linter.pattern` | `Style/Pattern.lean` | no `by exact`, `¬ (a = b)`, `∀ x, x ∈ s → p`, nor `h`-style names (`h`, `h1`, `hx`, `h_le`) |
 | `linter.repeats` | `Style/Repeat.lean` | no window of three proof lines recurs in one file |
 | `linter.shape` | `Style/Shape.lean` | declarations laid out one idea per line: keyword, name, binders, `:`, statement, `:=`, body, each in its column; one tactic per line; lists across lines; at most 14 tactics per declaration |
+| `linter.types` | `Style/Types.lean` | one `structure`, `inductive` or `class` to a file, which is named for it; a lone private type may serve a file named for a function |
+| (no switch) | `Style/Waived.lean` | a linter that is off has its reason in `linter.waived`, and a reason goes when its linter comes on |
 | | `Style/Page.lean` | (no linter) the source lines and positions the others read |
 | | `Style/Vocabulary.lean` | (no linter) the allowed kinds, tokens and the hints |
 
@@ -44,15 +46,19 @@ consumer must be on the same Lean version.
 Set options per `[[lean_lib]]` (or package-wide under `[leanOptions]`). Use the `weak.` prefix: Lake passes each
 option to every module of the lib, and `weak.` lets the modules that do not import `Style` ignore it.
 
-Turn a linter off for a lib:
+Every linter is on. Turn one off for a lib only with the reason, or `Style/Waived.lean` fails the build:
 
 ```toml
 [[lean_lib]]
 name = "Tests"
-leanOptions = { weak.linter.header = false, weak.linter.length = false }
+[lean_lib.leanOptions]
+weak.linter.header = false
+weak.linter.length = false
+weak.linter.waived = "header, length: each file is one long table of cases"
 ```
 
-or for one command, `set_option linter.shape false in`.
+One reason covers the linters named before its `:`, and `;` starts the next. A new library starts with none off: copying
+another's list is how a rule gets lost. For one command, use `set_option linter.shape false in`.
 
 Settings beyond on and off:
 
@@ -60,6 +66,7 @@ Settings beyond on and off:
 | --- | --- | --- | --- |
 | `linter.length.limit` | `Nat` | `150` | the most lines a file holds |
 | `linter.length.long` | `String` | `""` | modules already past the limit, separated by commas or whitespace; a listed module that fits is flagged so the list only shrinks |
+| `linter.waived` | `String` | `""` | the linters that are off, with the reasons: `casing: the reason; header, layout: another` |
 | `linter.allowlist.kinds` | `String` | `""` | syntax kinds to admit beyond the vocabulary, whitespace-separated, as `Lean.Name.toString` prints them |
 | `linter.allowlist.atoms` | `String` | `""` | tokens to admit beyond the vocabulary, whitespace-separated |
 
@@ -72,6 +79,25 @@ leanOptions = { weak.linter.length.long = "Mccfr.Simplex.Mean, Mccfr.Simplex.Sup
 TOML cannot hold both `linter.length = false` and `linter.length.long = "…"` in one table (the first makes
 `linter.length` a value, the second needs it a table); you never need both, since the list means nothing with the
 linter off.
+
+## Audit a whole build
+
+A linter sees one file. `lake exe audit` reads the built library and finds what only the whole shows:
+
+| Finding | Means |
+| --- | --- |
+| `unlinted` | the module never reaches `import Style`, so no linter has run on it |
+| `unused` | nothing uses the declaration: delete it, or check it |
+| `private` | only its own file uses it: make it `private` |
+
+```bash
+lake build
+lake exe audit Solver Solver.Main Solver.Test.Nest  # prefixes, then every root: executables and tests
+lake exe audit --linted Nlhe Nlhe                   # a library of theorems: only `unlinted`
+```
+
+Fields, constructors and instances answer for nothing, and neither does a root. It exits 1 if it finds anything, so CI
+can run it after the build.
 
 ## Fix shapes automatically
 

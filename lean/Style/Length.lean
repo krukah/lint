@@ -54,7 +54,7 @@ def
     else
       none
 
-/-- The length linter, run once per file, at its end. -/
+/-- The length linter, run once per file, at its end. A file of imports alone may be any length. -/
 def
   lengthLinter
   :
@@ -68,6 +68,8 @@ def
         unless stx.isOfKind ``Lean.Parser.Command.eoi do
           return
         let page ← page
+        if page.lines.all fun line => line.isEmpty || line.startsWith "import " then
+          return
         let lines := (page.lines.toList.reverse.dropWhile String.isEmpty).length
         let long  := moduleNames (linter.length.long.get options.toOptions)
         let limit := linter.length.limit.get options.toOptions
