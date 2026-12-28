@@ -35,3 +35,21 @@ outputs = { self, nixpkgs, lint, ... }: {
 ```
 
 `lib.treefmt` takes `excludes` (treefmt globs) for paths to leave alone.
+
+## Updating every repo
+
+Each repo pins one commit of this one, in `flake.lock` or `lake-manifest.json`,
+so a new rule can't break a build nobody touched. After a change lands here:
+
+```bash
+nix run github:krukah/lint#bump
+```
+
+[bump/](bump) finds every repo of mine that pins lint, and opens a PR in each
+one that the change affects: Lean rules reach the Lean projects, Rust rules the
+repos with Rust, and the clippy tables pasted into each `Cargo.toml` are pasted
+again. Each repo's CI then says what the new rules need. While a PR is open, the
+next run adds to it, so fixes on its branch stay. It never merges.
+
+Name repos to update only those (`bump -- mccfr nlhe`), or pass `--dry-run` to
+print the changes and push nothing. It needs `gh`'s login.

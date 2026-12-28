@@ -39,6 +39,7 @@
       };
 
       packages = forAllSystems (pkgs: {
+        bump = pkgs.callPackage ./bump/package.nix { };
         lints = pkgs.callPackage ./rust/package.nix { };
         default = self.packages.${pkgs.stdenv.hostPlatform.system}.lints;
       });
@@ -51,6 +52,7 @@
           inherit pkgs;
           lockfile = ./flake.lock;
         };
+        bump = pkgs.callPackage ./bump/test.nix { };
         lints = self.packages.${pkgs.stdenv.hostPlatform.system}.lints;
         manifest = self.lib.rust.manifest {
           inherit pkgs;
