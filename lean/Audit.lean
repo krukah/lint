@@ -65,40 +65,56 @@ def
       | .const _ name => some name.toName
       | .fvar ..      => none
 
-/-- The census with what one root brings in. The root itself, a `main` or a test, answers for nothing. -/
+/-- The census with what one module holds and uses. A root, a `main` or a test, answers for nothing. -/
 def
   Census.count
     (census : Census)
+    (env    : Lean.Environment)
     (ours   : Lean.Name → Bool)
-    (root   : Lean.Name)
+    (roots  : List Lean.Name)
+    (module : Lean.Name)
+    (data   : Lean.ModuleData)
   :
     IO Census
   := do
-    let env ← Lean.importModules #[{ module := root }] {}
     let home := fun name => (env.getModuleIdxFor? name).map fun i => env.header.moduleNames[i.toNat]!
-    let reached := linted env
-    let mut { homes, uses, unlinted } := census
-    for module in env.header.moduleNames do
-      unless ours module do
-        continue
-      unless reached.contains module do
-        unlinted := unlinted.insert module.toString
-      for name in ← named module do
-        if (home name).any fun other => ours other && other != module then
-          let used := (owner env name).toString
-          uses := uses.insert used ((uses.getD used {}).insert module.toString)
-    for (name, info) in env.constants.map₁.toList do
-      let some module := home name | continue
-      unless ours module do
-        continue
+    let mut { homes, uses, .. } := census
+    for name in ← named module do
+      if (home name).any fun other => ours other && other != module then
+        let used := (owner env name).toString
+        uses := uses.insert used ((uses.getD used {}).insert module.toString)
+    for info in data.constants do
+      let name := info.name
       let self := owner env name
-      if self == name && module != root && answers env name then
+      if self == name && !roots.contains module && answers env name then
         homes := homes.insert name.toString module.toString
       for used in info.getUsedConstantsAsSet do
         let other := owner env used
         if other != self && (home used).any ours then
           uses := uses.insert other.toString ((uses.getD other.toString {}).insert module.toString)
-    return { homes, uses, unlinted }
+    return { census with homes, uses }
+
+/-- The census of all `roots` together. One environment holds what they import, so Mathlib is loaded once; the roots
+stay out of it, since each has a `main`. -/
+def
+  census
+    (ours  : Lean.Name → Bool)
+    (roots : List Lean.Name)
+  :
+    IO Census
+  := do
+    let tops ← roots.mapM fun root => return (root, (← Lean.readModuleData (← Lean.findOLean root)).1)
+    let env ← Lean.importModules (tops.toArray.flatMap (·.2.imports)) {}
+    let reached := linted env
+    let below := env.header.moduleNames.zip env.header.moduleData
+    let mut out : Census := {}
+    for (module, data) in below ++ tops.toArray.filter fun top => !env.header.moduleNames.contains top.1 do
+      unless ours module do
+        continue
+      out ← out.count env ours roots module data
+      unless data.imports.any fun i => reached.contains i.module do
+        out := { out with unlinted := out.unlinted.insert module.toString }
+    return out
 
 end Audit
 
@@ -115,9 +131,7 @@ def
     let prefixes :: roots := args | throw <| IO.userError "usage: audit [--linted] PREFIXES ROOTS…"
     Lean.initSearchPath (← Lean.findSysroot)
     let ours := fun name : Lean.Name => (prefixes.splitOn ",").any fun pre => pre.toName.isPrefixOf name
-    let mut census : Audit.Census := {}
-    for root in roots do
-      census ← census.count ours root.toName
+    let census ← Audit.census ours (roots.map (·.toName))
     let mut findings := census.unlinted.toArray.map fun module => s!"unlinted: {module} never imports `Style`"
     unless brief do
       for (name, module) in census.homes do
