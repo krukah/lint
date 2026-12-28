@@ -265,3 +265,25 @@ theorem
     `Pkg.Form.Mass).map Prod.snd ==
   #["header: namespace Regret is not a prefix of the path Form.Mass",
     "header: no comments; a docstring above a declaration, or a `-- Exercise:` hint"]
+
+#guard_msgs in
+set_option linter.casing true in
+/-- A private claim is `UpperCamel` like any other. -/
+private def
+  Hidden
+    (left : Nat)
+  :
+    Prop
+  :=
+    left = left
+
+/-- warning: casing: a definition of a type or claim is UpperCamel, any other lowerCamel -/
+#guard_msgs (substring := true) in
+set_option linter.casing true in
+private def
+  hidden
+    (left : Nat)
+  :
+    Prop
+  :=
+    left = left

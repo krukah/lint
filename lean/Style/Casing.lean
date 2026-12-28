@@ -38,7 +38,8 @@ def
   :
     Lean.Elab.Command.CommandElabM Bool
   := do
-    let some info := (← Lean.getEnv).find? name | return false
+    let env ← Lean.getEnv
+    let some info := env.find? name <|> env.find? (Lean.mkPrivateName env name) | return false
     Lean.Elab.Command.liftTermElabM <|
       Lean.Meta.forallTelescope info.type fun _ body => pure body.isSort
 
