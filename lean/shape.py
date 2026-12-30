@@ -13,6 +13,9 @@ Edits, by the warning's own words:
   - `align ... at column C`: spaces before X, so it starts at C.
   - `a long claim starts its line` and `the relation of a long claim starts its line`: a line break before it.
   - the keyword, attributes, `by`, `variable` and `[` alone: a line break after them.
+Then `columns` lines up what the linter does not check, in runs of adjacent one-line rows: the patterns and `=>` of
+match arms, and the names, binders and `:` of constructors. It leaves a run alone when a row would pass 120 columns.
+
 A node moved to a new column carries its own continuation lines with it. A pass skips edits inside a node another
 edit moves, and the next pass, which sees the new columns, makes them.
 """
@@ -26,6 +29,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 
 PASSES = 16
+WIDTH = 120
 SPACE = " \t\n"
 
 
@@ -180,7 +184,7 @@ def join(source, p):
     flat = apply(source.text[p : close + 1], [((a - p, b - p), new) for (a, b), new in edits])
     before, _ = source.line(p)
     _, after = source.line(close + 1)
-    if len(before) + len(flat) + len(after) > 120:
+    if len(before) + len(flat) + len(after) > WIDTH:
         return None
     return (p, close + 1, edits)
 
@@ -291,6 +295,117 @@ def squeeze(source, blanks):
     return edits
 
 
+def outermost(text, token):
+    """The offset of the first `token` in `text` outside every bracket, or None."""
+    depth = 0
+    for i, c in enumerate(text):
+        if depth == 0 and text.startswith(token, i):
+            return i
+        depth += c in "([{⟨"
+        depth -= c in ")]}⟩"
+    return None
+
+
+def arm(line):
+    """A one-line match arm as [`| pattern,`, `pattern`.., `=> body`], or None."""
+    at = outermost(line, "=>")
+    if at is None or not line[at + 2 :].strip():
+        return None
+    cells, rest = [], line[:at].rstrip()
+    while (comma := outermost(rest, ",")) is not None:
+        cells.append(rest[: comma + 1])
+        rest = rest[comma + 1 :].lstrip()
+    return [*cells, rest, line[at:]]
+
+
+def constructor(line):
+    """A one-line constructor as [`| name`, binder.., rest], each binder (opening and names, rest), or None."""
+    match = re.match(r"\s*\| [^\s(\[{⦃:]+", line)
+    if not match:
+        return None
+    cells, at = [match.group()], match.end()
+    while True:
+        at = Source(line).after(at)[1]
+        if at == len(line) or line[at] not in "([{⦃":
+            break
+        close = Source(line.replace("⦃", "{").replace("⦄", "}")).closing(at)
+        if close is None:
+            return None
+        binder = line[at : close + 1]
+        colon = outermost(binder[1:], ":")
+        cells.append((binder, "") if colon is None else (binder[: colon + 1].rstrip(), binder[colon + 1 :]))
+        at = close + 1
+    return cells + [line[at:]] if len(cells) > 1 else None
+
+
+def grid(rows):
+    """Rows of cells as lines, each cell but a row's last as wide as the widest that another cell follows."""
+    rows = [list(row) for row in rows]
+    for i in range(max(map(len, rows))):
+        wide = max((len(row[i]) for row in rows if i + 1 < len(row)), default=0)
+        for row in rows:
+            if i + 1 < len(row):
+                row[i] = row[i].ljust(wide)
+    return [" ".join(row) for row in rows]
+
+
+def constructors(rows):
+    """Constructors as lines: binder names padded to their `:`, then names, binders and result types in columns."""
+    binders = [row[1:-1] for row in rows]
+    for i in range(max(map(len, binders))):
+        named = [row[i] for row in binders if i < len(row) and row[i][1]]
+        wide = max((len(names) for names, _ in named), default=0)
+        for row in binders:
+            if i < len(row):
+                names, rest = row[i]
+                row[i] = names.ljust(wide) + " " + rest if rest else names
+    depth = max(map(len, binders))
+    typed = all(row[-1] for row in rows)
+    lines = []
+    for row, cells in zip(rows, binders):
+        result = [row[-1]] if row[-1] else []
+        lines.append([row[0], *cells, *([""] * (depth - len(cells)) if typed else []), *result])
+    return grid(lines)
+
+
+def columns(text):
+    """Line up each run of adjacent one-line match arms or constructors of `text`."""
+    lines = text.split("\n")
+
+    def indent(line):
+        return len(line) - len(line.lstrip(" "))
+
+    comment, inductive, kinds = False, False, []
+    for i, line in enumerate(lines):
+        opened = comment or line.lstrip().startswith("/-")
+        comment = opened and "-/" not in line
+        if not opened and line[:1].strip():
+            inductive = re.match(r"(@\[.*\] *)?inductive\b", line) is not None
+        below = lines[i + 1] if i + 1 < len(lines) else ""
+        whole = not (below.strip() and indent(below) > indent(line))
+        row = None
+        if not opened and whole and line.lstrip().startswith("| "):
+            row = constructor(line) if inductive else arm(line)
+        kinds.append((indent(line), row) if row else None)
+    start = 0
+    while start < len(lines):
+        stop = start + 1
+        while kinds[start] and stop < len(lines) and kinds[stop] and kinds[stop][0] == kinds[start][0]:
+            stop += 1
+        if stop - start > 1:
+            rows = [row for _, row in kinds[start:stop]]
+            if isinstance(rows[0][1], tuple):
+                laid = constructors(rows)
+            elif len(set(map(len, rows))) == 1:
+                laid = grid(rows)
+            else:
+                laid = grid([[" ".join(row[:-1]), row[-1]] for row in rows])
+            if max(map(len, laid)) <= WIDTH:
+                lines[start:stop] = laid
+        start = stop
+    return "\n".join(lines)
+
+
 def apply(text, edits):
     """Replace each range; of two that overlap, the wider wins."""
     kept = []
@@ -322,6 +437,14 @@ def fix(path):
             open(path, "w").write(original)
             line = errors[0]
             return f"{path}: restored, the edit broke it at {line[0][0]}:{line[0][1]}: {line[2]}"
+    laid = columns(text)
+    if laid != text:
+        open(path, "w").write(laid)
+        after, errors = lint(path)
+        if len(errors) > before:
+            open(path, "w").write(text)
+        else:
+            findings = after
     left = [f"{path}:{s[0]}:{s[1]}: {m}" for s, _, m in findings]
     return "\n".join(left)
 
